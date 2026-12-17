@@ -1,0 +1,181 @@
+
+<!-- ============================ 4 ============================ -->
+<h2 id="quantistica">4. Trovare il periodo con un computer quantistico</h2>
+
+<p>Il passo 3 dell'algoritmo chiede il periodo r di <m>f(x)=a^x \bmod N</m>. Classicamente non si conosce un metodo veloce: bisogna calcolare potenze finché non compare 1, e r può essere dell'ordine di N. Il computer quantistico lo trova in tempo polinomiale. Questa sezione svolge ogni calcolo sul caso N = 15, a = 7.</p>
+
+<table>
+<thead><tr><th>Simbolo</th><th>Significato</th><th>Valore per N = 15, a = 7</th></tr></thead>
+<tbody>
+<tr><td><m>N</m></td><td>numero da fattorizzare</td><td>15</td></tr>
+<tr><td><m>a</m>, <m>r</m></td><td>base coprima con N e suo ordine modulo N</td><td>7 e 4</td></tr>
+<tr><td><m>n</m></td><td>qubit del secondo registro, <m>\lceil\log_2 N\rceil</m></td><td>4 (valori 0…15, a noi servono 0…14)</td></tr>
+<tr><td><m>t</m>, <m>Q</m></td><td>qubit del primo registro e <m>Q=2^t</m>, con <m>N^2\le Q<2N^2</m></td><td>t = 8, Q = 256 (infatti 225 ≤ 256 &lt; 450)</td></tr>
+<tr><td><m>\omega</m></td><td>radice Q-esima dell'unità <m>e^{2\pi i/Q}</m></td><td><m>e^{2\pi i/256}</m></td></tr>
+<tr><td><m>x_0</m>, <m>M</m></td><td>offset casuale in [0, r) e numero di x ≡ x<sub>0</sub> (mod r) in [0, Q)</td><td>x<sub>0</sub> = 2 e M = 64 (nell'esempio sotto)</td></tr>
+</tbody>
+</table>
+
+<h3>4.1 Il minimo di meccanica quantistica che serve</h3>
+<ul>
+<li><strong>Stato.</strong> Un registro di t qubit è descritto da Q = 2<sup>t</sup> ampiezze complesse: <m>|\psi\rangle=\sum_{x=0}^{Q-1}\alpha_x|x\rangle</m> con <m>\sum_x|\alpha_x|^2=1</m>. Il simbolo <m>|x\rangle</m> indica lo stato in cui il registro contiene il numero x scritto in binario.</li>
+<li><strong>Misura.</strong> Misurando si ottiene x con probabilità <m>|\alpha_x|^2</m> e lo stato collassa su <m>|x\rangle</m>.</li>
+<li><strong>Operazioni.</strong> Le porte quantistiche sono trasformazioni lineari <em>unitarie</em> (conservano la norma): reversibili, senza perdita di informazione.</li>
+<li><strong>Interferenza.</strong> Le ampiezze sono numeri complessi e si sommano prima di essere elevate al quadrato. Due ampiezze uguali e opposte si annullano; due ampiezze con la stessa fase si rinforzano. Non esiste un analogo con le probabilità classiche, che si sommano sempre.</li>
+<li><strong>Due registri.</strong> Uno stato come <m>\sum_x|x\rangle|f(x)\rangle</m> lega i due registri: misurare il secondo restringe il primo ai soli x compatibili con il risultato.</li>
+</ul>
+
+<div class="box warn thm">
+<p><span class="lab">Equivoco da evitare</span> "Il computer quantistico prova tutti gli x insieme e legge la risposta giusta" è sbagliato. La sovrapposizione da sola è inutile: una misura restituirebbe un x a caso. Il lavoro lo fa l'interferenza, che cancella le ampiezze che non portano informazione sul periodo e concentra la probabilità su quelle che ne portano.</p>
+</div>
+
+<h3>4.2 Architettura dell'algoritmo</h3>
+{{FIG_CIRCUIT}}
+<ol class="alg">
+<li><strong>Preparazione.</strong> Porte di Hadamard sul primo registro creano la sovrapposizione uniforme di tutti gli x in [0, Q).</li>
+<li><strong>Calcolo di f.</strong> Un circuito reversibile scrive nel secondo registro <m>a^x \bmod N</m>: i due registri risultano correlati.</li>
+<li><strong>Misura del secondo registro</strong> (facoltativa, vedi la nota in 4.6): il primo registro collassa su uno stato periodico.</li>
+<li><strong>Trasformata di Fourier quantistica (QFT)</strong> sul primo registro: trasforma la periodicità r nello spazio degli x in picchi a multipli di Q/r nello spazio degli y.</li>
+<li><strong>Misura del primo registro</strong>: si ottiene un y vicino a un multiplo di Q/r. Il resto (frazioni continue, verifica, MCD) è classico.</li>
+</ol>
+
+<h3>4.3 Passi 1–3 con N = 15, a = 7, Q = 256</h3>
+<p><span class="step">1</span><strong>Sovrapposizione.</strong> Partendo da <m>|0\rangle|0\rangle</m>, le Hadamard producono</p>
+<mm>|\psi_1\rangle=\frac{1}{\sqrt Q}\sum_{x=0}^{Q-1}|x\rangle|0\rangle=\frac1{16}\sum_{x=0}^{255}|x\rangle|0\rangle</mm>
+<p>Ogni x ha ampiezza 1/16 e quindi probabilità 1/256.</p>
+
+<p><span class="step">2</span><strong>Esponenziazione modulare.</strong> L'oracolo <m>U_f|x\rangle|0\rangle=|x\rangle|a^x \bmod N\rangle</m> è unitario (se si conserva x nel primo registro non si perde informazione). Applicato a <m>|\psi_1\rangle</m>:</p>
+<mm>|\psi_2\rangle=\frac{1}{16}\sum_{x=0}^{255}|x\rangle\,|7^x \bmod 15\rangle</mm>
+<p>Raggruppando per il valore del secondo registro, e ricordando la tabella 1, 7, 4, 13 ripetuta con periodo 4:</p>
+<table>
+<thead><tr><th>Secondo registro</th><th>Valori di x nel primo registro</th><th>Quanti</th></tr></thead>
+<tbody>
+<tr><td>|1⟩</td><td>0, 4, 8, …, 252 (x ≡ 0 mod 4)</td><td class="c">64</td></tr>
+<tr><td>|7⟩</td><td>1, 5, 9, …, 253 (x ≡ 1 mod 4)</td><td class="c">64</td></tr>
+<tr><td>|4⟩</td><td>2, 6, 10, …, 254 (x ≡ 2 mod 4)</td><td class="c">64</td></tr>
+<tr><td>|13⟩</td><td>3, 7, 11, …, 255 (x ≡ 3 mod 4)</td><td class="c">64</td></tr>
+</tbody>
+</table>
+<mm>|\psi_2\rangle=\frac12\sum_{b\in\{1,7,4,13\}}\Big[\frac18\sum_{j=0}^{63}|x_b+4j\rangle\Big]|b\rangle</mm>
+<p>Controllo di normalizzazione: l'ampiezza di ogni coppia |x⟩|b⟩ è (1/2)·(1/8) = 1/16, come prima.</p>
+
+<p><span class="step">3</span><strong>Misura del secondo registro.</strong> Ciascuno dei quattro valori esce con probabilità 1/4. Supponiamo di ottenere b = 4 (cioè 7<sup>x</sup> ≡ 4, x ≡ 2 mod 4). Il primo registro collassa su</p>
+<mm>|\psi_3\rangle=\frac{1}{\sqrt M}\sum_{j=0}^{M-1}|x_0+jr\rangle=\frac18\sum_{j=0}^{63}|4j+2\rangle,\qquad x_0=2,\; r=4,\; M=64</mm>
+<p>Questo stato è un pettine con spaziatura r, spostato di un offset x<sub>0</sub> casuale e a noi ignoto. Misurarlo ora darebbe un solo numero, per esempio 118, da cui non si ricava r. L'informazione sta nella spaziatura dell'intero pettine, e la QFT serve a leggerla.</p>
+
+<h3>4.4 La trasformata di Fourier quantistica, in miniatura</h3>
+<div class="box">
+<p><span class="lab">Definizione</span> La QFT su Q stati è la trasformazione unitaria</p>
+<mm>\mathrm{QFT}\,|x\rangle=\frac1{\sqrt Q}\sum_{y=0}^{Q-1}\omega^{xy}\,|y\rangle,\qquad \omega=e^{2\pi i/Q}</mm>
+<p>È la trasformata di Fourier discreta normalizzata, con matrice <m>F_{yx}=\omega^{xy}/\sqrt Q</m>. È unitaria perché <m>\sum_y \overline{\omega^{xy}}\,\omega^{x'y}/Q=\delta_{xx'}</m> (somma di radici dell'unità).</p>
+</div>
+<p>Il caso Q = 4 si svolge a mano. Qui ω = i e</p>
+<mm>F_4=\frac12\begin{pmatrix}1&1&1&1\\1&i&-1&-i\\1&-1&1&-1\\1&-i&-1&i\end{pmatrix}</mm>
+<p>Prendiamo uno stato periodico con periodo r = 2: <m>(|0\rangle+|2\rangle)/\sqrt2</m>. Le colonne x = 0 e x = 2 di F<sub>4</sub> sono ½(1, 1, 1, 1) e ½(1, −1, 1, −1). La loro somma, divisa per √2, vale</p>
+<mm>F_4\,\frac{|0\rangle+|2\rangle}{\sqrt2}=\frac{1}{2\sqrt2}\,(2,\,0,\,2,\,0)^{T}=\frac{|0\rangle+|2\rangle}{\sqrt2}</mm>
+<p>Le componenti in posizione 1 e 3 si sono cancellate: restano solo gli y multipli di Q/r = 2. Spostiamo ora il pettine di un'unità, <m>(|1\rangle+|3\rangle)/\sqrt2</m>. Le colonne x = 1 e x = 3 sono ½(1, i, −1, −i) e ½(1, −i, −1, i), e</p>
+<mm>F_4\,\frac{|1\rangle+|3\rangle}{\sqrt2}=\frac{1}{2\sqrt2}\,(2,\,0,\,-2,\,0)^{T}=\frac{|0\rangle-|2\rangle}{\sqrt2}</mm>
+<p>Il supporto è lo stesso, {0, 2}; cambia solo un segno, cioè una fase. Poiché le probabilità sono moduli quadri, <strong>l'offset x<sub>0</sub> sparisce dalla misura</strong>. È la ragione per cui l'ignoranza di x<sub>0</sub> non crea problemi.</p>
+
+<h3>4.5 La QFT sul caso N = 15: calcolo completo</h3>
+<p>Applichiamo la QFT con Q = 256 allo stato <m>|\psi_3\rangle=\frac1{\sqrt M}\sum_{j}|x_0+jr\rangle</m>. L'ampiezza sul valore y è</p>
+<mm>\alpha(y)=\frac{1}{\sqrt{QM}}\sum_{j=0}^{M-1}\omega^{y(x_0+jr)}=\frac{\omega^{y x_0}}{\sqrt{QM}}\sum_{j=0}^{M-1}\big(\omega^{yr}\big)^{j}</mm>
+<p>La somma è una serie geometrica di ragione <m>z=\omega^{yr}</m>. Si usa l'identità, valida per z ≠ 1,</p>
+<mm>\sum_{j=0}^{M-1}z^j=\frac{1-z^M}{1-z}\qquad\text{mentre}\qquad \sum_{j=0}^{M-1}1^j=M</mm>
+<p>Con i nostri numeri Q = 256, r = 4, M = 64 e quindi <m>\sqrt{QM}=\sqrt{16384}=128</m> e <m>z=e^{2\pi i\cdot 4y/256}=e^{2\pi i\,y/64}</m>. Due casi:</p>
+<ul>
+<li><strong>y multiplo di 64</strong> (y = 0, 64, 128, 192). Allora z = 1 e la somma vale M = 64: <m>|\alpha(y)|=64/128=\tfrac12</m>, probabilità <m>\tfrac14</m>.</li>
+<li><strong>y non multiplo di 64.</strong> Allora z ≠ 1 ma <m>z^{64}=e^{2\pi i y}=1</m>, quindi il numeratore <m>1-z^{M}</m> è nullo e <m>\alpha(y)=0</m>.</li>
+</ul>
+<p>Includendo le fasi <m>\omega^{y x_0}=\omega^{2y}</m> (che valgono +1, −1, +1, −1 per y = 0, 64, 128, 192) lo stato finale è</p>
+<mm>|\psi_4\rangle=\tfrac12\big(|0\rangle-|64\rangle+|128\rangle-|192\rangle\big)</mm>
+<p>La somma delle probabilità è 4·(1/4) = 1. Il calcolo numerico diretto della QFT a 256 punti conferma esattamente questo risultato.</p>
+
+<figure>
+{{FIG_PHASORS}}
+<figcaption>Perché i picchi: in ogni pannello si sommano M = 64 vettori di lunghezza uguale, ciascuno ruotato rispetto al precedente dell'angolo che fissa z. A sinistra (y = 64) z = 1: tutti i vettori puntano nella stessa direzione e la somma vale 64. A destra (y = 1) z = e<sup>2πi/64</sup>: i vettori ruotano di 2π/64 a ogni passo, la poligonale si chiude su se stessa e la somma è zero.</figcaption>
+</figure>
+
+<figure>
+{{FIG_BARS15}}
+<figcaption>Distribuzione di misura del primo registro per N = 15, a = 7, Q = 256. Quattro picchi da 1/4 in y = 0, 64, 128, 192, cioè y = k·Q/r con k = 0, 1, 2, 3. Tutti gli altri 252 valori hanno probabilità zero.</figcaption>
+</figure>
+
+<div class="box cur">
+<p><span class="lab">Curiosità</span> 15 è il più piccolo intero dispari che ha due fattori primi distinti, e quindi il più piccolo per cui Shor abbia senso (9 = 3² è potenza di un primo). Per questo è il caso storico: la prima dimostrazione sperimentale (IBM, 2001) usò sette spin nucleari di una molecola per fattorizzare proprio 15.</p>
+</div>
+
+<h3>4.6 Passo 5: dalla misura al periodo</h3>
+<p>La misura restituisce uno tra y ∈ {0, 64, 128, 192}, ciascuno con probabilità 1/4. Poiché y = k·Q/r, si ha <m>y/Q=k/r</m> con k intero in [0, r): qui k è uniforme su {0, 1, 2, 3}. Ridotta ai minimi termini, la frazione y/Q dà un denominatore r′ = r/MCD(k, r), che divide r.</p>
+<table>
+<thead><tr><th>y</th><th>y/Q</th><th>Frazione ridotta</th><th>Candidato r′</th><th>Verifica 7<sup>r′</sup> mod 15</th><th>Esito</th></tr></thead>
+<tbody>
+<tr><td>0</td><td>0</td><td>0/1</td><td>—</td><td>—</td><td>nessuna informazione (k = 0): si ripete</td></tr>
+<tr><td>64</td><td>64/256 = 1/4</td><td>1/4</td><td>4</td><td>7<sup>4</sup> = 2401 = 160·15 + 1 → 1</td><td><strong>r = 4</strong></td></tr>
+<tr><td>128</td><td>128/256 = 1/2</td><td>1/2</td><td>2</td><td>7<sup>2</sup> = 49 → 4 ≠ 1</td><td>r′ = 2 è un divisore di r; si provano i multipli: 2·2 = 4 funziona, <strong>r = 4</strong></td></tr>
+<tr><td>192</td><td>192/256 = 3/4</td><td>3/4</td><td>4</td><td>→ 1</td><td><strong>r = 4</strong></td></tr>
+</tbody>
+</table>
+<p>La regola dei multipli è rigorosa: se r′ = r/g con g = MCD(k, r), il più piccolo m con a<sup>m·r′</sup> ≡ 1 è proprio m = g, perché r divide m·r′ se e solo se g divide m. Riassumendo per N = 15: un run su due restituisce r direttamente (y = 64 o 192, quando k è coprimo con r, evento di probabilità φ(r)/r = 2/4); con la verifica dei multipli si arriva a 3 su 4; solo y = 0 (probabilità 1/4) è inutile. Poi si prosegue come nella sezione 3: x = 7<sup>2</sup> ≡ 4, MCD(3, 15) = 3, MCD(5, 15) = 5.</p>
+
+<div class="box">
+<p><span class="lab">Nota</span> La misura del secondo registro (passo 3) non è necessaria. Se la si omette la distribuzione di y è la stessa: gli stati |b⟩ del secondo registro sono ortogonali, quindi i quattro rami (uno per ogni classe x ≡ x<sub>0</sub> mod 4) non interferiscono tra loro e le loro probabilità si sommano. Hanno tutti i picchi negli stessi punti, solo con fasi diverse. La versione con la misura è solo più facile da calcolare a mano.</p>
+</div>
+
+<h3>4.7 Quando r non divide Q: il caso N = 21</h3>
+<p>Per N = 15 il periodo 4 divide Q = 256, e i picchi sono perfettamente nitidi. In generale r non divide Q e il risultato è più sfumato. Prendiamo N = 21, a = 2. Le potenze 2<sup>x</sup> mod 21 valgono 1, 2, 4, 8, 16, 11, poi si ripetono: r = 6. Servono t = 9 qubit (Q = 512, con N² = 441 ≤ 512 &lt; 882). Qui Q/r = 85,33…, non intero.</p>
+<p>La distribuzione di misura si calcola con la stessa serie geometrica di prima. Sommando sugli offset x<sub>0</sub> = 0, …, r − 1:</p>
+<mm>P(y)=\frac{1}{Q^2}\sum_{x_0=0}^{r-1}\Bigg|\sum_{j=0}^{M_{x_0}-1}e^{2\pi i\,y r j/Q}\Bigg|^2=\frac1{Q^2}\sum_{x_0=0}^{r-1}\frac{\sin^2(\pi M_{x_0}\,yr/Q)}{\sin^2(\pi\,yr/Q)},\qquad M_{x_0}=\Big\lceil\tfrac{Q-x_0}{r}\Big\rceil</mm>
+<p>(quando yr/Q è intero il termine vale <m>M_{x_0}^2</m>). È la formula che usa il calcolatore della sezione 6; ho verificato numericamente che coincide con il calcolo diretto della QFT a meno di 10<sup>−14</sup>. Il risultato:</p>
+<figure>
+{{FIG_BARS21}}
+<figcaption>Distribuzione di misura ideale per N = 21, a = 2 (r = 6, Q = 512). I picchi cadono vicino a y = k·Q/r = 0; 85,33; 170,67; 256; 341,33; 426,67 (tacche blu). Ciascun gruppo vale circa 1/6 e si concentra sui due interi più vicini.</figcaption>
+</figure>
+<table>
+<thead><tr><th>k</th><th>k·Q/r</th><th>y più vicino: P(y)</th><th>secondo y vicino: P(y)</th></tr></thead>
+<tbody>
+<tr><td>0</td><td>0</td><td>0: 16,7%</td><td>—</td></tr>
+<tr><td>1</td><td>85,33</td><td>85: 11,4%</td><td>86: 2,8%, 84: 0,7%</td></tr>
+<tr><td>2</td><td>170,67</td><td>171: 11,4%</td><td>170: 2,8%</td></tr>
+<tr><td>3</td><td>256</td><td>256: 16,7%</td><td>—</td></tr>
+<tr><td>4</td><td>341,33</td><td>341: 11,4%</td><td>342: 2,8%, 340: 0,7%</td></tr>
+<tr><td>5</td><td>426,67</td><td>427: 11,4%</td><td>426: 2,8%</td></tr>
+</tbody>
+</table>
+
+<h4>Frazioni continue: come riconoscere k/r in y/Q</h4>
+<p>Ora y/Q è solo <em>vicino</em> a k/r. Serve un metodo per ricostruire la frazione semplice k/r a partire da una sua approssimazione. Lo fornisce la frazione continua:</p>
+<mm>x=a_0+\cfrac1{a_1+\cfrac1{a_2+\cdots}}=[a_0;a_1,a_2,\dots]</mm>
+<p>I coefficienti a<sub>i</sub> sono i quozienti dell'algoritmo di Euclide applicato a numeratore e denominatore. I <em>convergenti</em> h<sub>n</sub>/k<sub>n</sub>, le approssimazioni troncate, si calcolano con la ricorrenza</p>
+<mm>h_n=a_n h_{n-1}+h_{n-2},\qquad k_n=a_n k_{n-1}+k_{n-2},\qquad (h_{-1},h_{-2})=(1,0),\;(k_{-1},k_{-2})=(0,1)</mm>
+<div class="box thm">
+<p><span class="lab">Teorema di Legendre</span> Se p/q è in forma ridotta e <m>\big|x-\tfrac pq\big|<\frac{1}{2q^2}</m>, allora p/q è un convergente della frazione continua di x.</p>
+</div>
+<p>È applicabile qui. I picchi principali soddisfano <m>|y-kQ/r|\le\tfrac12</m>, cioè <m>|y/Q-k/r|\le\frac1{2Q}\le\frac{1}{2N^2}<\frac1{2r^2}</m>, perché r &lt; N (sezione 2.4) e Q ≥ N². Per il teorema, k/r (ridotta ai minimi termini) compare tra i convergenti di y/Q. È questa la ragione tecnica per scegliere Q ≥ N². Inoltre il valore di y più vicino a ciascun k·Q/r ha probabilità almeno 4/(π²r) (Nielsen e Chuang, cap. 5): per r = 6 sono almeno il 6,8%, e i valori della tabella (11,4%) lo rispettano.</p>
+
+<div class="box ex">
+<p><span class="lab">Esempio svolto: y = 427</span> (N = 21, a = 2, Q = 512)</p>
+<p>Euclide su 427/512: 512 = 1·427 + 85; 427 = 5·85 + 2; 85 = 42·2 + 1; 2 = 2·1 + 0. Quindi 427/512 = [0; 1, 5, 42, 2].</p>
+<table>
+<thead><tr><th>n</th><th class="c">0</th><th class="c">1</th><th class="c">2</th><th class="c">3</th><th class="c">4</th></tr></thead>
+<tbody>
+<tr><td>a<sub>n</sub></td><td class="c">0</td><td class="c">1</td><td class="c">5</td><td class="c">42</td><td class="c">2</td></tr>
+<tr><td>h<sub>n</sub></td><td class="c">0</td><td class="c">1</td><td class="c">5</td><td class="c">211</td><td class="c">427</td></tr>
+<tr><td>k<sub>n</sub></td><td class="c">1</td><td class="c">1</td><td class="c">6</td><td class="c">253</td><td class="c">512</td></tr>
+<tr><td>convergente</td><td class="c">0/1</td><td class="c">1/1</td><td class="c"><strong>5/6</strong></td><td class="c">211/253</td><td class="c">427/512</td></tr>
+</tbody>
+</table>
+<p>Il periodo è minore di N = 21, quindi i denominatori candidati sono quelli &lt; 21: 1 e 6. L'ultimo è 6, e 2<sup>6</sup> = 64 = 3·21 + 1 ≡ 1: <strong>r = 6</strong>. (Qui k = 5, coprimo con 6.) Poi x = 2<sup>3</sup> = 8, MCD(7, 21) = 7, MCD(9, 21) = 3: 21 = 3 × 7.</p>
+</div>
+
+<div class="box ex">
+<p><span class="lab">Esempio svolto: y = 171</span> (un caso in cui k non è coprimo con r)</p>
+<p>Euclide: 512 = 2·171 + 170; 171 = 1·170 + 1; 170 = 170·1 + 0. Quindi 171/512 = [0; 2, 1, 170], con convergenti 0/1, 1/2, 1/3, 171/512. L'ultimo denominatore &lt; 21 è 3: r′ = 3, ma 2<sup>3</sup> = 8 ≢ 1. Si prova il multiplo 2·3 = 6: 2<sup>6</sup> ≡ 1, quindi <strong>r = 6</strong>. Era k = 2 (infatti y/Q ≈ 2/6 = 1/3), con MCD(2, 6) = 2: il denominatore ridotto era 6/2 = 3.</p>
+</div>
+
+<p>Probabilità di successo per singolo run (calcolate esattamente con la distribuzione sopra): per N = 15, a = 7 il 50% dei run dà r senza provare multipli e il 75% provando i multipli; per N = 21, a = 2 sono il 32,1% e l'81,5% (prove fino a 6·r′). I run che falliscono sono quasi tutti y = 0 (16,7% per N = 21). In ogni caso un piccolo numero di ripetizioni basta.</p>
+
+<h3>4.8 Seconda lettura: stima di fase</h3>
+<p>La stessa procedura si può leggere come stima di fase. Consideriamo l'operatore <m>U|b\rangle=|7b \bmod 15\rangle</m> sui quattro stati |1⟩, |7⟩, |4⟩, |13⟩: li permuta ciclicamente (7·1 = 7, 7·7 = 49 ≡ 4, 7·4 = 28 ≡ 13, 7·13 = 91 ≡ 1). I suoi autovettori sono</p>
+<mm>|u_s\rangle=\frac12\sum_{k=0}^{3}e^{-2\pi i\,sk/4}\,|7^k \bmod 15\rangle,\qquad U|u_s\rangle=e^{2\pi i\,s/4}|u_s\rangle,\qquad s=0,1,2,3</mm>
+<p>Verifica: applicando U ogni |7<sup>k</sup>⟩ diventa |7<sup>k+1</sup>⟩, il che moltiplica per <m>e^{2\pi i s/4}</m> (con k + 1 preso modulo 4). Gli autovalori sono le radici quarte dell'unità: la fase s/r contiene r. Lo stato di partenza |1⟩ non è un autovettore, ma si scrive come <m>|1\rangle=\tfrac12\sum_{s=0}^{3}|u_s\rangle</m> (somma uniforme: i termini con k ≠ 0 si cancellano perché <m>\sum_s e^{-2\pi i sk/4}=0</m>). La stima di fase su |1⟩ restituisce quindi la fase s/4 di un autovettore scelto a caso, cioè y/Q = s/4, con s uniforme: la stessa distribuzione trovata sopra. Il vantaggio di questa lettura è concettuale: si vede che l'algoritmo non conosce gli autovettori (dipendono da r, che è l'incognita) ma ne prepara una sovrapposizione utilizzabile senza conoscerli.</p>

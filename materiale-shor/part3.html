@@ -1,0 +1,204 @@
+
+<!-- ============================ 5 ============================ -->
+<h2 id="python">5. Il codice: la pipeline in Python</h2>
+
+<p>Il programma sotto implementa tutta la parte classica dell'algoritmo e simula il passo quantistico in due modi: sostituendolo con una ricerca esaustiva dell'ordine (<code>fattorizza</code>), oppure campionando la distribuzione di misura ideale della sezione 4.7 (<code>shor_simulato</code>). Non è un simulatore del circuito: serve a vedere il flusso dei dati e a verificare i numeri della guida. Salvalo come <code>shor_demo.py</code> ed eseguilo con <code>python shor_demo.py</code>.</p>
+
+{{PY_CODE}}
+
+<p>Come leggerlo:</p>
+<ul>
+<li><code>fattorizza</code> è il ciclo della sezione 3: scelta di a, MCD, ordine, controllo di parità, controllo x ≡ −1, MCD finali. L'argomento <code>ordine</code> è il punto in cui un computer quantistico prenderebbe il posto della ricerca esaustiva.</li>
+<li><code>convergenti</code> e <code>r_da_misura</code> sono la sezione 4.7: ricorrenza dei convergenti, ultimo denominatore &lt; N, prova dei multipli. Con <code>y = 0</code> restituisce <code>None</code>, perché k = 0 non porta informazione.</li>
+<li><code>distribuzione_ideale</code> è la formula chiusa di P(y). Per N = 21, a = 2 restituisce P(85) ≈ 0,114 e P(0) ≈ 0,167, come in tabella.</li>
+<li><code>shor_simulato</code> chiude il cerchio: campiona y, ricostruisce r, calcola i fattori. Dopo un run può capitare che r risulti un multiplo del periodo vero: il controllo finale <code>p in (1, N)</code> scarta i casi in cui il MCD è banale.</li>
+</ul>
+<p>Per eseguire il circuito vero, con registri di qubit e porte, servono librerie come Qiskit o Cirq. L'oracolo di esponenziazione modulare richiede aritmetica reversibile con qubit ausiliari: una versione ottimizzata "da manuale" usa 2n + 3 qubit (Beauregard, 2003), mentre i lavori più recenti scendono a circa 0,5n qubit logici (sezione 7.2).</p>
+
+<!-- ============================ 6 ============================ -->
+<h2 id="calcolatore">6. Calcolatore interattivo</h2>
+
+<p>Scegli N e a. Il calcolatore trova il periodo r (per ricerca esaustiva), mostra la distribuzione di misura ideale del primo registro, e può simulare singole misure ricostruendo r con le frazioni continue. La distribuzione è quella calcolata con la formula della sezione 4.7: <strong>non è la simulazione di un circuito</strong>, ma il risultato teorico atteso.</p>
+<p>Cose da provare: N = 15 con a = 7 (quattro picchi nitidi); N = 21 con a = 2 (picchi sfumati e frazioni continue al lavoro); N = 21 con a = 5 (r viene trovato, ma x ≡ −1 e la fattorizzazione fallisce, come nella sezione 3.1); N = 63 (Q = 4096).</p>
+
+<div class="sh-wrap" id="sh">
+<div class="sh-row">
+<div><label for="sh-N">N</label>
+<select id="sh-N"><option>15</option><option>21</option><option>33</option><option>35</option><option>39</option><option>51</option><option>55</option><option>57</option><option>63</option></select></div>
+<div><label for="sh-a">a</label><input id="sh-a" type="number" min="2" max="62" value="7"></div>
+<button id="sh-calc" type="button">Calcola</button>
+<button id="sh-rand" type="button" class="alt">a casuale</button>
+</div>
+<div id="sh-msg"></div>
+<noscript><p>Il calcolatore richiede JavaScript.</p></noscript>
+<div id="sh-out"></div>
+<div id="sh-actions" style="display:none">
+<div class="sh-row" style="margin-top:12px">
+<button id="sh-shot" type="button">Esegui una misura</button>
+<button id="sh-many" type="button" class="alt">1000 misure</button>
+</div>
+<div id="sh-shot-out"></div>
+<div id="sh-stats"></div>
+</div>
+</div>
+
+<!-- ============================ 7 ============================ -->
+<h2 id="risorse">7. Costi, risorse e stato dell'hardware</h2>
+
+<h3>7.1 Quanto costa ogni passo</h3>
+<table>
+<thead><tr><th>Passo</th><th>Costo</th><th>Note</th></tr></thead>
+<tbody>
+<tr><td>Hadamard sul primo registro</td><td>t porte</td><td>t = 2n circa</td></tr>
+<tr><td>Esponenziazione modulare U<sub>f</sub></td><td>circa 2t moltiplicazioni modulari, cioè O(n³) porte con moltiplicazione scolastica</td><td>È il passo dominante</td></tr>
+<tr><td>QFT su t qubit</td><td>t Hadamard + t(t − 1)/2 rotazioni controllate = t(t + 1)/2 porte</td><td>Per t = 8: 36 porte (più eventuali scambi finali)</td></tr>
+<tr><td>Frazioni continue</td><td>un algoritmo di Euclide su numeri di t bit</td><td>Classico, trascurabile</td></tr>
+<tr><td>MCD finali e potenza modulare</td><td>polinomiale, trascurabile</td><td>Classico</td></tr>
+</tbody>
+</table>
+<p>È istruttivo confrontare con la FFT classica, che su Q = 2<sup>t</sup> punti costa dell'ordine di Q·t operazioni: la QFT usa circa t² porte, quindi un salto esponenziale, ma con una limitazione. Il vettore trasformato non si può leggere per intero; se ne ottiene un solo campione con la misura. A Shor basta, perché un campione vicino a k·Q/r contiene già l'informazione cercata.</p>
+
+<h3>7.2 Quanti qubit servono davvero</h3>
+<p>Nel disegno "da manuale" servono t + n qubit più gli ausiliari per l'aritmetica: per N = 15 sono 8 + 4 = 12 qubit di lavoro. Le stime per RSA-2048 sono calate molto negli anni, e conviene distinguere qubit <em>logici</em> (ideali, protetti dalla correzione d'errore) da qubit <em>fisici</em> (rumorosi, che servono in gran numero per costruire uno logico).</p>
+<table>
+<thead><tr><th>Stima</th><th>Risorse per RSA-2048</th><th>Ipotesi hardware</th></tr></thead>
+<tbody>
+<tr><td>Gidney e Ekerå, 2019</td><td>20 milioni di qubit fisici rumorosi, circa 8 ore</td><td>griglia 2D con vicini più prossimi, errore di porta 0,1%, ciclo del codice di superficie 1 µs, tempo di reazione 10 µs</td></tr>
+<tr><td>Gidney, 2025</td><td>meno di 1 milione di qubit fisici rumorosi, meno di una settimana</td><td>stesse ipotesi del 2019</td></tr>
+</tbody>
+</table>
+<p>La riduzione del 2025 viene da tre contributi: l'algoritmo di Chevignard, Fouque e Schrottenloher (2024), che richiede circa (0,5 + ε)n qubit logici contro i circa 3n del 2019; la memorizzazione compatta dei qubit inattivi (codici di superficie "yoked"); la "coltivazione" (cultivation) degli stati magici, che occupa meno spazio della distillazione. Il numero di porte Toffoli scende di oltre 100 volte rispetto a Chevignard e collaboratori. Si noti il compromesso: i qubit calano da 20 milioni a meno di 1 milione, ma il tempo sale da 8 ore a meno di una settimana.</p>
+<p>Per n = 2048 il valore (0,5 + ε)n significa oltre mille qubit logici. Le dimostrazioni riportate nel 2026 sono dell'ordine di decine di qubit logici (per esempio, secondo la stampa specializzata, Quantinuum ha eseguito il 2 dicembre un calcolo fault-tolerant con 8 qubit logici codificati in 30 fisici). Il confronto è indicativo, perché qubit logici e profondità del circuito non sono omogenei tra architetture diverse, ma indica che il divario è di almeno uno o due ordini di grandezza e non riguarda solo il numero di qubit: conta anche mantenere basso l'errore per miliardi di porte.</p>
+
+<h3>7.3 Che cosa è stato davvero fattorizzato</h3>
+<table>
+<thead><tr><th>Anno</th><th>N</th><th>Piattaforma</th><th>Riferimento</th></tr></thead>
+<tbody>
+<tr><td>2001</td><td>15</td><td>risonanza magnetica nucleare, 7 spin in una molecola</td><td>Vandersypen et al., Nature 414, 883</td></tr>
+<tr><td>2012</td><td>21</td><td>fotoni, con riciclo di un qubit di controllo (un terzo dei qubit)</td><td>Martín-López et al., Nature Photonics 6, 773</td></tr>
+<tr><td>2021</td><td>21</td><td>processori IBM</td><td>Skosana e Tame, arXiv:2103.13855</td></tr>
+</tbody>
+</table>
+<div class="box warn thm">
+<p><span class="lab">Cautela</span> Molte dimostrazioni sono versioni "compilate": i circuiti sono semplificati usando la conoscenza anticipata dei fattori. Smolin, Smith e Vargo (Nature, 2013) hanno mostrato che ogni numero composto ammette una semplificazione del circuito equivalente a lanciare monete: la difficoltà di un esperimento dipende dal livello di semplificazione scelto, non dalla grandezza del numero fattorizzato. Un'implementazione valida non deve usare la risposta cercata. Per questa ragione "ha fattorizzato 21" dice poco sul progresso verso RSA-2048.</p>
+</div>
+
+<!-- ============================ 8 ============================ -->
+<h2 id="crittografia">8. Implicazioni per la crittografia</h2>
+
+<table>
+<thead><tr><th>Primitiva</th><th>Attacco quantistico noto</th><th>Effetto</th><th>Risposta</th></tr></thead>
+<tbody>
+<tr><td>RSA (cifratura e firma)</td><td>Shor (fattorizzazione)</td><td>rottura in tempo polinomiale</td><td>ML-KEM (FIPS 203) per lo scambio di chiavi; ML-DSA (FIPS 204) o SLH-DSA (FIPS 205) per le firme</td></tr>
+<tr><td>Diffie-Hellman, ECDH, ECDSA, EdDSA</td><td>Shor, nella variante per il logaritmo discreto (anche su curve ellittiche)</td><td>rottura in tempo polinomiale</td><td>come sopra</td></tr>
+<tr><td>AES, funzioni hash</td><td>Grover (accelerazione quadratica della ricerca esaustiva)</td><td>dimezza i bit di sicurezza in teoria: AES-128 scende verso 64 bit, AES-256 verso 128</td><td>chiavi simmetriche a 256 bit</td></tr>
+</tbody>
+</table>
+
+<h3>8.1 Stato della standardizzazione (NIST)</h3>
+<ul>
+<li>Il 13 agosto 2024 NIST ha pubblicato FIPS 203 (ML-KEM, derivato da CRYSTALS-Kyber), FIPS 204 (ML-DSA, da CRYSTALS-Dilithium) e FIPS 205 (SLH-DSA, da SPHINCS+). Falcon sarà pubblicato in FIPS 206, che nell'ottobre 2026 (NIST IR 8547) risulta ancora in sviluppo. L'11 marzo 2025 NIST ha selezionato HQC come ulteriore meccanismo di incapsulamento di chiavi.</li>
+<li>NIST IR 8547 (ottobre 2026) fissa il calendario: RSA, ECDSA, EdDSA, ECDH e Diffie-Hellman su campi finiti sono <strong>deprecati dopo il 2030 e non più ammessi dopo il 2035</strong>. Per lo scambio di chiavi il documento indica ML-KEM-768 come parametro di default.</li>
+<li>Motivo dell'urgenza, anche senza una macchina disponibile: l'attacco "raccogli ora, decifra poi". Un avversario registra oggi traffico cifrato con RSA o ECDH e lo decifra quando avrà il computer quantistico. Per dati che devono restare riservati per decenni la minaccia è già presente.</li>
+</ul>
+
+<h3>8.2 Migrare subito o attendere: pro e contro</h3>
+<table>
+<thead><tr><th>Pro della migrazione anticipata (preferibilmente ibrida, cioè classico + PQC)</th><th>Contro</th></tr></thead>
+<tbody>
+<tr><td>Protegge dal "raccogli ora, decifra poi"</td><td>Chiavi e testi cifrati più grandi: ML-KEM-768 usa 1184 byte per la chiave pubblica e 1088 per il testo cifrato (FIPS 203), contro i 32 byte di X25519. Impatto su banda, latenza, dispositivi vincolati</td></tr>
+<tr><td>Gli standard di base sono già pubblicati (FIPS 203–205)</td><td>Implementazioni più recenti e meno collaudate nel tempo</td></tr>
+<tr><td>Inventario, librerie e hardware richiedono anni: partire presto distribuisce il costo</td><td>Costi di test e di compatibilità, soprattutto con sistemi legacy</td></tr>
+<tr><td>La crypto-agilità (cambiare algoritmo senza riscrivere il sistema) serve comunque in futuro</td><td>Fa emergere solo ora requisiti di prestazioni e di dimensione che molti protocolli non avevano previsto</td></tr>
+</tbody>
+</table>
+
+<h3>8.3 Checklist SMART (proposta da adattare al tuo contesto)</h3>
+<table>
+<thead><tr><th>Azione specifica</th><th>Misura di completamento</th><th>Scadenza</th></tr></thead>
+<tbody>
+<tr><td>Inventario degli usi di RSA, DH, ECDH, ECDSA (librerie, certificati, VPN, firma del codice, backup)</td><td>100% dei sistemi in produzione catalogati, con algoritmo e durata di riservatezza richiesta</td><td>entro 90 giorni</td></tr>
+<tr><td>Classificazione per durata di riservatezza</td><td>elenco di priorità approvato; dati che devono restare riservati oltre il 2035 in testa</td><td>entro 120 giorni</td></tr>
+<tr><td>Pilota ibrido sullo scambio di chiavi (per esempio X25519 + ML-KEM-768) in un servizio non critico</td><td>handshake ibrido attivo; latenza e dimensione dei messaggi misurate rispetto alla baseline</td><td>entro 6 mesi</td></tr>
+<tr><td>Crypto-agilità: nessun algoritmo scritto nel codice</td><td>percentuale di servizi con algoritmi configurabili (obiettivo 100% dei nuovi servizi)</td><td>entro 12 mesi</td></tr>
+<tr><td>Sostituzione di RSA/ECC nelle firme di lunga durata (firmware, documenti) con ML-DSA o SLH-DSA</td><td>sistemi ad alto rischio migrati; resto pianificato</td><td>entro il 2030 per i sistemi ad alto rischio</td></tr>
+</tbody>
+</table>
+
+<!-- ============================ 9 ============================ -->
+<h2 id="esercizi">9. Esercizi con soluzioni</h2>
+<p>Prova a risolverli a mano prima di aprire la soluzione. Sono in ordine di difficoltà.</p>
+
+<details><summary>Esercizio 1. Calcola MCD(252, 105) con l'algoritmo di Euclide.</summary>
+<div>
+<p>252 = 2·105 + 42; 105 = 2·42 + 21; 42 = 2·21 + 0. L'ultimo resto non nullo è 21: <strong>MCD(252, 105) = 21</strong>.</p>
+</div></details>
+
+<details><summary>Esercizio 2. Trova l'ordine di 3 modulo 7 e calcola 3<sup>100</sup> mod 7.</summary>
+<div>
+<p>Potenze di 3 modulo 7: 3, 2, 6, 4, 5, 1. Il primo ritorno a 1 è alla sesta potenza: <strong>r = 6</strong> (e 6 divide φ(7) = 6, come previsto). Per il Lemma 1, <m>3^{100}\equiv 3^{100 \bmod 6}</m>; essendo 100 = 16·6 + 4, resta 3<sup>4</sup> = 81 = 11·7 + 4. Quindi <strong>3<sup>100</sup> ≡ 4 (mod 7)</strong>.</p>
+</div></details>
+
+<details><summary>Esercizio 3. Fattorizza N = 35 con a = 3, supponendo di conoscere il periodo.</summary>
+<div>
+<p>Potenze di 3 modulo 35: 3, 9, 27, 11, 33, 29, 17, 16, 13, 4, 12, 1. L'ordine è <strong>r = 12</strong> (divide φ(35) = 24). È pari. Si calcola x = 3<sup>6</sup> = 729 = 20·35 + 29, quindi x = 29, e 29 ≢ −1 ≡ 34. MCD(28, 35) = 7 e MCD(30, 35) = 5: <strong>35 = 5 × 7</strong>.</p>
+</div></details>
+
+<details><summary>Esercizio 4. Per N = 21, spiega perché a = 5 fallisce e mostra un a che funziona con r = 2.</summary>
+<div>
+<p>Per a = 5 le potenze modulo 21 sono 5, 4, 20, 16, 17, 1: r = 6, pari. Ma x = 5<sup>3</sup> = 125 = 5·21 + 20 ≡ 20 ≡ −1: il Teorema 1 non si applica e i due MCD sono banali (MCD(19, 21) = 1, MCD(21, 21) = 21). Con la sezione 3.2: 5 mod 3 = 2 ha ordine 2 (v<sub>2</sub> = 1) e 5 mod 7 ha ordine 6 (v<sub>2</sub> = 1): le valutazioni 2-adiche coincidono, quindi fallimento.</p>
+<p>Con a = 8: 8<sup>2</sup> = 64 ≡ 1, quindi r = 2 e x = 8 ≢ −1. MCD(7, 21) = 7 e MCD(9, 21) = 3: <strong>21 = 3 × 7</strong>.</p>
+</div></details>
+
+<details><summary>Esercizio 5. Con N = 21, a = 2, Q = 512 si misura y = 341. Ricostruisci r con le frazioni continue.</summary>
+<div>
+<p>Euclide: 512 = 1·341 + 171; 341 = 1·171 + 170; 171 = 1·170 + 1; 170 = 170·1 + 0. Quindi 341/512 = [0; 1, 1, 1, 170], con convergenti 0/1, 1/1, 1/2, 2/3, 341/512. L'ultimo denominatore &lt; 21 è 3: r′ = 3. Verifica: 2<sup>3</sup> = 8 ≢ 1 (mod 21). Multipli: 2·3 = 6 e 2<sup>6</sup> = 64 = 3·21 + 1 ≡ 1. Dunque <strong>r = 6</strong>. (Era k = 4: y/Q ≈ 4/6 = 2/3 con MCD(4, 6) = 2.) Poi x = 2<sup>3</sup> = 8, MCD(7, 21) = 7 e MCD(9, 21) = 3.</p>
+</div></details>
+
+<details><summary>Esercizio 6. Per N = 15, a = 7, Q = 256: quanti qubit di lavoro servono nella versione "da manuale"? Con quale probabilità si ottiene r in almeno uno di tre run, contando solo il caso in cui r esce direttamente?</summary>
+<div>
+<p>Il primo registro deve soddisfare Q ≥ N² = 225, quindi t = 8 (Q = 256). Il secondo registro contiene valori da 0 a 14: n = 4. In totale <strong>12 qubit</strong>, senza ausiliari per l'aritmetica.</p>
+<p>Ogni run produce r direttamente con probabilità 1/2 (y = 64 o 192). I run sono indipendenti, quindi la probabilità di fallire tutti e tre è (1/2)<sup>3</sup> = 1/8 e quella di averne almeno uno riuscito è <strong>7/8 = 87,5%</strong>. Il numero medio di run per il primo successo è 2. Provando i multipli (y = 128 dà r′ = 2 e poi 2·2 = 4) la probabilità per run sale a 3/4 e quella su tre run a 1 − (1/4)<sup>3</sup> = 63/64.</p>
+</div></details>
+
+<!-- ============================ 10 ============================ -->
+<h2 id="fonti">10. Fonti</h2>
+
+<h3>Teoria e algoritmo</h3>
+<ul>
+<li>P. W. Shor, <em>Polynomial-Time Algorithms for Prime Factorization and Discrete Logarithms on a Quantum Computer</em>, SIAM J. Comput. 26(5), 1484–1509 (1997). Preprint: <a href="https://arxiv.org/abs/quant-ph/9508027">arXiv:quant-ph/9508027</a>.</li>
+<li>M. A. Nielsen, I. L. Chuang, <em>Quantum Computation and Quantum Information</em>, Cambridge University Press, cap. 5 (trasformata di Fourier quantistica e stima di fase) e Appendice 4 (teoria dei numeri, frazioni continue).</li>
+<li>S. Beauregard, <em>Circuit for Shor's algorithm using 2n+3 qubits</em>, Quantum Inf. Comput. 3, 175 (2003). <a href="https://arxiv.org/abs/quant-ph/0205095">arXiv:quant-ph/0205095</a>.</li>
+</ul>
+<h3>Stime di risorse e dimostrazioni sperimentali</h3>
+<ul>
+<li>C. Gidney, <em>How to factor 2048 bit RSA integers with less than a million noisy qubits</em>, 2025. <a href="https://arxiv.org/abs/2505.15917">arXiv:2505.15917</a>.</li>
+<li>C. Gidney, M. Ekerå, <em>How to factor 2048 bit RSA integers in 8 hours using 20 million noisy qubits</em>, Quantum 5, 433 (2021). <a href="https://arxiv.org/abs/1905.09749">arXiv:1905.09749</a>.</li>
+<li>L. M. K. Vandersypen et al., <em>Experimental realization of Shor's quantum factoring algorithm using nuclear magnetic resonance</em>, Nature 414, 883 (2001). <a href="https://arxiv.org/abs/quant-ph/0112176">arXiv:quant-ph/0112176</a>.</li>
+<li>E. Martín-López et al., <em>Experimental realization of Shor's quantum factoring algorithm using qubit recycling</em>, Nature Photonics 6, 773 (2012). <a href="https://arxiv.org/abs/1111.4147">arXiv:1111.4147</a>.</li>
+<li>U. Skosana, M. Tame, <em>Demonstration of Shor's factoring algorithm for N=21 on IBM quantum processors</em>. <a href="https://arxiv.org/abs/2103.13855">arXiv:2103.13855</a>.</li>
+<li>J. A. Smolin, G. Smith, A. Vargo, <em>Oversimplifying quantum factoring</em>, Nature 499, 163 (2013). Preprint: <a href="https://arxiv.org/abs/1301.7007">arXiv:1301.7007</a>.</li>
+<li>Stampa specializzata sui risultati 2026 di correzione d'errore: <a href="https://interestingengineering.com/ai-robotics/7-quantum-computing-breakthroughs-that-made-headlines-in-2026">Interesting Engineering, "7 quantum computing breakthroughs that made headlines in 2026"</a> (fonte secondaria: i dati andrebbero verificati sulle pubblicazioni originali dei laboratori).</li>
+</ul>
+<h3>Crittografia post-quantistica</h3>
+<ul>
+<li>NIST, <a href="https://csrc.nist.gov/projects/post-quantum-cryptography">Post-Quantum Cryptography project</a> e <a href="https://csrc.nist.gov/projects/post-quantum-cryptography/pqc-standardization">PQC Standardization</a> (FIPS 203, 204, 205 del 13 agosto 2024; Falcon in FIPS 206 in sviluppo; HQC selezionato l'11 marzo 2025).</li>
+<li>NIST IR 8547, <a href="https://nvlpubs.nist.gov/nistpubs/ir/2026/NIST.IR.8547.pdf"><em>Transition to Post-Quantum Cryptography Standards</em></a>, ottobre 2026.</li>
+</ul>
+<h3>Verifiche numeriche</h3>
+<p>Tutti i valori numerici della guida (ordini, tabelle di MCD, distribuzioni di misura, frazioni continue, probabilità di successo) sono stati ricalcolati con programmi indipendenti in Python e JavaScript prima della pubblicazione. La QFT a 256 punti sullo stato della sezione 4.3 è stata confrontata con una FFT numerica; la formula chiusa di P(y) coincide con il calcolo diretto a meno di 10<sup>−14</sup> su N = 21, Q = 512; per ogni N ammesso dal calcolatore (da 15 a 63) e per ogni a coprime le probabilità sommano a 1. La stima sul tasso di fallimento (Teorema 2) è stata controllata esaustivamente su tutti i residui coprimi per 15 valori di N dispari composti, fino a N = 255.</p>
+
+<!-- ============================ 11 ============================ -->
+<h2 id="opinione">11. Valutazione conclusiva</h2>
+
+<p><strong>La matematica è solida, l'ingegneria no, e il calendario lo decide l'ingegneria.</strong> La riduzione dalla fattorizzazione al periodo è un teorema (sezione 3), e l'estrazione del periodo con QFT e frazioni continue è calcolabile esattamente, come si è visto su N = 15 e N = 21. Nessun passaggio dipende da ipotesi non dimostrate sull'algoritmo. Quello che manca è una macchina che esegua miliardi di operazioni logiche senza errori.</p>
+<p>I dati disponibili vanno in due direzioni opposte, e vanno tenuti insieme. Da una parte le stime di risorse per RSA-2048 sono scese da 20 milioni di qubit fisici (2019) a meno di un milione (2025), pur al prezzo di un tempo di esecuzione più lungo: una riduzione di oltre venti volte sui qubit in sei anni, ottenuta con miglioramenti di algoritmo e di codifica, a parità di ipotesi hardware. Dall'altra, le uniche fattorizzazioni dimostrate sono 15 e 21, spesso con circuiti semplificati sfruttando la conoscenza dei fattori, e le dimostrazioni più avanzate di correzione d'errore riportate nel 2026 sono a decine di qubit logici, contro le oltre mille richieste.</p>
+<p>La mia valutazione, basata su questi dati: <strong>nessuno può datare con affidabilità l'arrivo di una macchina capace di rompere RSA-2048, e la scelta razionale non dipende da una data</strong>. Dipende da due fatti verificabili. Primo, per i dati che devono restare segreti per vent'anni o più, l'attacco "raccogli ora, decifra poi" rende il rischio presente anche se la macchina arriverà tardi. Secondo, NIST ha già scritto nero su bianco che RSA ed ECC saranno deprecati dopo il 2030 e non più ammessi dopo il 2035, e le migrazioni crittografiche richiedono anni. Sono ragioni sufficienti per iniziare l'inventario e un pilota ibrido adesso, senza panico e senza attendere una dimostrazione spettacolare. Scartare il tema come "fantascienza" è altrettanto poco difendibile quanto annunciare la fine di RSA per il prossimo anno.</p>
+<p>Come argomento di studio, Shor resta il caso più istruttivo che esista: il vantaggio quantistico qui non viene dal "provare tutto insieme", ma dall'aver trovato una struttura (la periodicità) che l'interferenza sa estrarre. Vale la pena riconoscerlo, perché è quello che distingue un vero algoritmo quantistico dalle sue versioni divulgative.</p>
+
+</main>
+<script>
+{{WIDGET_JS}}
+</script>
+</body>
+</html>

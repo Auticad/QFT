@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>La Trasformata di Fourier Quantistica: dal circuito alle sfere di Bloch</title>
+<style>
+{{FONT_CSS}}
+{{CSS}}
+</style>
+</head>
+<body>
+<main>
+
+<h1>La Trasformata di Fourier Quantistica</h1>
+<p class="sub">Dalla formula al circuito, fino alle sfere di Bloch: la matematica passo per passo, con calcoli svolti</p>
+<p class="meta">Guida divulgativa a difficoltà progressiva &middot; aggiornata al 17 dicembre 2026 &middot; complemento del <a href="../index.html">simulatore 3D</a> e della <a href="guida_algoritmo_di_shor.html">guida all'algoritmo di Shor</a></p>
+
+<div class="box sum">
+<p><span class="lab">Sintesi in 30 secondi</span></p>
+<ul>
+<li><strong>Che cosa fa.</strong> La QFT su n qubit applica al vettore delle <m>N=2^n</m> ampiezze la trasformata di Fourier discreta unitaria: <m>\ket{j}\mapsto \tfrac{1}{\sqrt N}\sum_k e^{2\pi i jk/N}\ket{k}</m>.</li>
+<li><strong>Perché si disegna bene.</strong> Su uno stato di base il risultato è un prodotto di n qubit, ciascuno sull'equatore della sfera di Bloch, con fase <m>2\pi j/2^l</m> per il qubit di indice l (contando da 1). Per questo si può mostrare con n sfere.</li>
+<li><strong>Il circuito.</strong> Servono n porte di Hadamard, <m>n(n-1)/2</m> rotazioni di fase controllate e al più <m>\lfloor n/2\rfloor</m> scambi: un numero di porte quadratico in n, contro circa <m>n\,2^n</m> operazioni della FFT classica sullo stesso vettore.</li>
+<li><strong>Un limite da tenere presente.</strong> Le ampiezze in uscita non si leggono: si ottengono solo misurando. La QFT non accelera la FFT in generale; è utile dentro algoritmi che cercano una periodicità, come Shor.</li>
+<li><strong>Il ponte con Shor.</strong> Su uno stato periodico di periodo r che divide Q, la QFT concentra la probabilità su r picchi, in k = m·Q/r. Con r che non divide Q i picchi si allargano e i qubit risultano entangled.</li>
+</ul>
+</div>
+
+<div class="toc">
+<strong>Indice</strong>
+<ol>
+<li><a href="#definizione">Dalla DFT alla QFT</a></li>
+<li><a href="#prodotto">La formula a prodotto: perché ogni qubit sta sull'equatore</a></li>
+<li><a href="#circuito">Il circuito: H e rotazioni di fase controllate</a></li>
+<li><a href="#costi">Costo del circuito e QFT approssimata</a></li>
+<li><a href="#periodici">Stati periodici e interferenza (ponte verso Shor)</a></li>
+<li><a href="#simulatore">Usare il simulatore 3D</a></li>
+<li><a href="#esercizi">Esercizi con soluzioni</a></li>
+<li><a href="#fonti">Fonti</a></li>
+<li><a href="#opinione">Valutazione conclusiva</a></li>
+</ol>
+</div>
+
+<p><strong>Come leggerla.</strong> Servono solo numeri complessi (<m>e^{i\varphi}=\cos\varphi+i\sin\varphi</m>) e un'idea di che cosa sia un qubit. Ogni formula è seguita da un calcolo svolto. Le tabelle numeriche di questa guida sono generate dallo stesso codice del simulatore e verificate da test automatici; le formule sono scritte in MathML e si vedono senza connessione internet nei browser moderni.</p>
+
+<div class="box cur">
+<p><span class="lab">Curiosità</span> La trasformata di Fourier classica su <m>2^n</m> punti costa circa <m>n\,2^n</m> operazioni, ed è considerata uno dei migliori algoritmi del Novecento. La versione quantistica ne usa circa <m>n^2/2</m> porte, ma restituisce l'informazione soltanto sotto forma di ampiezze: è un vantaggio che si paga con la difficoltà di leggere il risultato.</p>
+</div>
+
+<!-- ============================ 1 ============================ -->
+<h2 id="definizione">1. Dalla DFT alla QFT</h2>
+
+<h3>1.1 Definizione</h3>
+<p>Sia <m>N=2^n</m> e <m>\omega=e^{2\pi i/N}</m> la radice N-esima primitiva dell'unità. La trasformata di Fourier discreta unitaria è la matrice <m>F_N</m> di elementi
+<m>(F_N)_{kj}=\omega^{jk}/\sqrt N</m>. La QFT è la stessa trasformazione, vista come operazione sui qubit: su un registro di n qubit i vettori di base <m>\ket{j}</m> (con <m>j=0,\dots,N-1</m>) vengono mandati in</p>
+<mm>\mathrm{QFT}\,\ket{j}=\frac{1}{\sqrt N}\sum_{k=0}^{N-1} e^{2\pi i\,jk/N}\,\ket{k}.</mm>
+<p>Per linearità, uno stato qualunque <m>\sum_j\alpha_j\ket{j}</m> diventa <m>\sum_k\beta_k\ket{k}</m> con <m>\beta=F_N\alpha</m>.</p>
+
+<h3>1.2 Primi casi</h3>
+<div class="box ex">
+<p><span class="lab">Esempio svolto: N = 2</span> Qui <m>\omega=e^{i\pi}=-1</m>, quindi</p>
+<mm>F_2=\frac{1}{\sqrt2}\begin{pmatrix}1&1\\1&-1\end{pmatrix}=H.</mm>
+<p>La QFT su un solo qubit è la porta di Hadamard.</p>
+</div>
+
+<div class="box ex">
+<p><span class="lab">Esempio svolto: N = 4</span> Qui <m>\omega=e^{i\pi/2}=i</m>, e <m>(F_4)_{kj}=i^{jk}/2</m>. Poiché <m>i^2=-1</m>, <m>i^3=-i</m>, <m>i^4=1</m>:</p>
+<mm>F_4=\frac12\begin{pmatrix}1&1&1&1\\1&i&-1&-i\\1&-1&1&-1\\1&-i&-1&i\end{pmatrix}.</mm>
+<p>La colonna j = 1 dà <m>F_4\ket{1}=\tfrac12\left(\ket{0}+i\ket{1}-\ket{2}-i\ket{3}\right)</m>. Le quattro ampiezze hanno tutte modulo 1/2: le probabilità di misura sono uguali (1/4 ciascuna) e l'informazione su j sta interamente nelle fasi.</p>
+</div>
+
+<h3>1.3 Unitarietà</h3>
+<div class="box proof">
+<p><span class="lab">Verifica</span> Il prodotto scalare di due colonne <m>j</m> e <m>j'</m> vale <m>\frac1N\sum_{k=0}^{N-1}\omega^{(j'-j)k}</m>. Se <m>j=j'</m> ogni termine è 1 e la somma dà 1. Se <m>j\ne j'</m>, posto <m>\theta=\omega^{j'-j}\neq1</m>, si ha una somma geometrica: <m>\sum_k\theta^k=\frac{1-\theta^N}{1-\theta}=0</m>, perché <m>\theta^N=1</m>. Le colonne sono quindi ortonormali e <m>F_N</m> è unitaria: conserva le probabilità e si può realizzare con porte quantistiche.</p>
+</div>
+
+<!-- ============================ 2 ============================ -->
+<h2 id="prodotto">2. La formula a prodotto: perché ogni qubit sta sull'equatore</h2>
+
+<p>La definizione somma <m>N</m> termini, ma lo stato in uscita si scrive come prodotto di n stati a un qubit. È questo che permette di disegnare l'uscita con n sfere di Bloch e di costruire un circuito piccolo.</p>
+
+<h3>2.1 Derivazione</h3>
+<ol class="alg">
+<li>Scrivi k in binario, con <m>k_1</m> bit più significativo: <m>k=\sum_{l=1}^{n}k_l\,2^{\,n-l}</m>.</li>
+<li>Sostituisci nell'esponente, con <m>N=2^n</m>:
+<mm>e^{2\pi i\,jk/2^n}=\prod_{l=1}^{n}e^{2\pi i\,j\,k_l\,2^{n-l}/2^{n}}=\prod_{l=1}^{n}e^{2\pi i\,j\,k_l/2^{l}}.</mm></li>
+<li>Ogni fattore dipende da un solo bit <m>k_l</m>, quindi la somma su tutti i k si separa nel prodotto delle somme sui singoli bit:
+<mm>\mathrm{QFT}\ket{j}=\bigotimes_{l=1}^{n}\frac{\ket{0}+e^{2\pi i\,j/2^{l}}\ket{1}}{\sqrt2}.</mm></li>
+</ol>
+
+<div class="box thm">
+<p><span class="lab">Risultato</span> Il qubit di indice l dell'uscita (<m>l=1</m> corrisponde a <m>q_0</m> nel simulatore, <m>l=n</m> a <m>q_{n-1}</m>) è nello stato <m>(\ket0+e^{i\varphi_l}\ket1)/\sqrt2</m> con <m>\varphi_l=2\pi j/2^l</m>. Nella sfera di Bloch è il punto sull'equatore di azimut <m>\varphi_l</m>.</p>
+</div>
+
+<h3>2.2 Frazioni binarie</h3>
+<p>Scrivi <m>j=j_1j_2\cdots j_n</m> in binario. Allora <m>j/2^l \bmod 1</m> è la frazione binaria formata dagli ultimi l bit di j:</p>
+<mm>\frac{j}{2^{l}}\bmod 1 = 0.j_{n-l+1}\,j_{n-l+2}\cdots j_n .</mm>
+<p>Il qubit <m>l=1</m> conserva solo <m>j_n</m> (fase 0° o 180°); il qubit <m>l=n</m> conserva tutta la parola, con fase <m>2\pi\,j/2^n</m>.</p>
+
+<div class="box ex">
+<p><span class="lab">Esempio svolto: n = 3, j = 5 = 101</span> (<m>j_1=1,\ j_2=0,\ j_3=1</m>)</p>
+<ul>
+<li><m>l=1</m>: <m>5/2 \bmod 1=0.5=0.j_3=0.1_2</m>, quindi <m>\varphi_1=180^\circ</m>.</li>
+<li><m>l=2</m>: <m>5/4 \bmod 1=0.25=0.j_2j_3=0.01_2</m>, quindi <m>\varphi_2=90^\circ</m>.</li>
+<li><m>l=3</m>: <m>5/8=0.625=0.j_1j_2j_3=0.101_2</m>, quindi <m>\varphi_3=225^\circ</m>.</li>
+</ul>
+<p>Lo stato finale è il prodotto di tre qubit sull'equatore, con azimut 180°, 90° e 225°.</p>
+</div>
+
+<figure>
+{{FIG_FASI}}
+<figcaption>Equatore della sfera di Bloch visto dall'alto, con l'asse |+⟩ a destra e l'asse |+i⟩ in alto. Le tre frecce sono i qubit di <m>\mathrm{QFT}\ket{101}</m>: <span style="color:#4a5de8">q<sub>0</sub> a 180°</span>, <span style="color:#2e8b8b">q<sub>1</sub> a 90°</span>, <span style="color:#c2562a">q<sub>2</sub> a 225°</span>. Sono le tre fasi che il simulatore mostra al passo finale con questo stato iniziale.</figcaption>
+</figure>
+
+<h3>2.3 Tutti gli stati di base a 3 qubit</h3>
+<p>La tabella seguente è calcolata simulando il circuito della sezione 3 e leggendo il vettore di Bloch di ciascun qubit. In tutti i casi la lunghezza del vettore è 1 e l'angolo polare è 90°: l'uscita è un prodotto di stati sull'equatore.</p>
+{{TAB_FASI8}}
+
+<div class="box cur">
+<p><span class="lab">Curiosità</span> Il primo qubit (<m>q_0</m>, <m>l=1</m>) distingue soltanto pari e dispari; l'ultimo (<m>q_{n-1}</m>, <m>l=n</m>) ruota di un angolo proporzionale a tutta la parola. È la stessa idea della lancetta delle ore e della lancetta dei secondi di un orologio: ogni qubit è una lancetta con velocità diversa, e gli stati di base sono i "tempi" che le lancette indicano.</p>
+</div>
+
+<!-- ============================ 3 ============================ -->
+<h2 id="circuito">3. Il circuito: H e rotazioni di fase controllate</h2>
+
+<h3>3.1 Le porte</h3>
+<ul>
+<li><strong>Hadamard.</strong> <m>H\ket{b}=\dfrac{\ket0+(-1)^{b}\ket1}{\sqrt2}=\dfrac{\ket0+e^{2\pi i\,0.b}\ket1}{\sqrt2}</m>, con <m>b\in\{0,1\}</m>: porta il qubit sull'equatore con fase 0° se b = 0 e 180° se b = 1.</li>
+<li><strong>Rotazione di fase.</strong> <m>R_k=\begin{pmatrix}1&0\\0&e^{2\pi i/2^k}\end{pmatrix}</m>: aggiunge la fase <m>360^\circ/2^k</m> alla componente <m>\ket1</m>. Ad esempio <m>R_2</m> aggiunge 90°, <m>R_3</m> aggiunge 45°.</li>
+<li><strong>Fase controllata <m>CR_k</m>.</strong> Applica <m>R_k</m> al bersaglio solo se il qubit di controllo vale 1. È simmetrica: la fase compare quando entrambi i qubit sono in <m>\ket1</m>, quindi controllo e bersaglio sono scambiabili (nel simulatore, l'arco collega le due sfere).</li>
+</ul>
+
+<h3>3.2 L'algoritmo</h3>
+<p>Con i qubit numerati <m>q_0,\dots,q_{n-1}</m> (<m>q_0</m> = bit più significativo, come nel simulatore):</p>
+<ol class="alg">
+<li>Per <m>j=0,1,\dots,n-1</m>: applica <m>H</m> a <m>q_j</m>.</li>
+<li>Per ogni <m>m=j+1,\dots,n-1</m>: applica <m>CR_{m-j+1}</m> con controllo <m>q_m</m> e bersaglio <m>q_j</m>.</li>
+<li>Alla fine, scambia <m>q_a</m> con <m>q_{n-1-a}</m> per <m>a=0,\dots,\lfloor n/2\rfloor-1</m>: ripristina l'ordine dei bit.</li>
+</ol>
+
+<figure>
+{{FIG_CIRCUITO}}
+<figcaption>Circuito della QFT su 3 qubit. Le colonne sono i passi del simulatore: 1 = H su q<sub>0</sub>, 2 = CR<sub>2</sub>, 3 = CR<sub>3</sub>, 4 = H su q<sub>1</sub>, 5 = CR<sub>2</sub>, 6 = H su q<sub>2</sub>, 7 = scambio finale.</figcaption>
+</figure>
+
+<h3>3.3 Perché funziona</h3>
+<p>Prendi <m>q_0</m>, che all'inizio contiene il bit <m>j_1</m>, e segui la fase accumulata sul suo <m>\ket1</m> (per n = 3, quindi <m>j=j_1j_2j_3</m>):</p>
+<ol class="alg">
+<li><strong><m>H</m> su <m>q_0</m>:</strong> fase <m>2\pi\cdot0.j_1</m>, cioè <m>2\pi\,j_1/2</m>.</li>
+<li><strong><m>CR_2</m> con controllo <m>q_1</m> (contiene <m>j_2</m>):</strong> aggiunge <m>2\pi\,j_2/4</m>. La fase diventa <m>2\pi\cdot0.j_1j_2</m>.</li>
+<li><strong><m>CR_3</m> con controllo <m>q_2</m> (contiene <m>j_3</m>):</strong> aggiunge <m>2\pi\,j_3/8</m>. La fase diventa <m>2\pi\cdot0.j_1j_2j_3=2\pi\,j/2^3</m>.</li>
+</ol>
+<p>Dopo questi tre passi <m>q_0</m> contiene il fattore <m>l=n</m> della formula a prodotto. Lo stesso ragionamento su <m>q_1</m> (con <m>H</m> e <m>CR_2</m>) dà <m>0.j_2j_3</m>, il fattore <m>l=n-1</m>, e su <m>q_2</m> dà <m>0.j_3</m>, il fattore <m>l=1</m>. I fattori escono in ordine inverso, e per questo serve lo scambio finale.</p>
+
+<h3>3.4 Il circuito passo per passo su |101⟩</h3>
+<p>Ecco gli stati dei tre qubit dopo ogni porta, con <m>j=5</m> (la tabella è calcolata dal simulatore). La notazione <code>|0⟩</code>, <code>|1⟩</code> indica i poli; un angolo indica un punto sull'equatore (azimut in gradi).</p>
+{{TAB_PASSI}}
+<p>Si noti il passo 3: <code>q₀</code> passa da 180° a 225° (+45°) grazie a <m>CR_3</m> con controllo <m>q_2=\ket1</m>. Il passo 2 non cambia nulla, perché il controllo <m>q_1</m> vale <m>\ket0</m>. Il passo 6 è l'immagine del simulatore a "6/7": <code>q₀</code> mostra 225° sull'equatore, <code>q₂</code> è appena stato portato a 180°. Con lo scambio del passo 7, <code>q₀</code> e <code>q₂</code> si scambiano e si arriva a 180°, 90°, 225°, cioè esattamente la formula a prodotto.</p>
+
+<div class="box proof">
+<p><span class="lab">Verifica numerica</span> Per <m>n=2,\dots,5</m> e per tutti gli stati di base il circuito coincide con la DFT calcolata direttamente dalla definizione, a meno di una fase globale (fino a errori dell'ordine di <m>10^{-12}</m>). Lo stesso vale per gli stati periodici usati nella sezione 5. I test sono nel file <code>tests/qft.test.js</code> e si eseguono con <code>npm test</code>.</p>
+</div>
+
+<!-- ============================ 4 ============================ -->
+<h2 id="costi">4. Costo del circuito e QFT approssimata</h2>
+
+<h3>4.1 Conteggio delle porte</h3>
+<p>Le porte H sono n; le fasi controllate sono <m>(n-1)+(n-2)+\cdots+1=n(n-1)/2</m>; gli scambi sono <m>\lfloor n/2\rfloor</m>. La FFT classica sullo stesso vettore di <m>N=2^n</m> elementi richiede un numero di operazioni dell'ordine di <m>N\log_2N=n\,2^n</m>.</p>
+{{TAB_COSTI}}
+<p>Il confronto è corretto come ordine di grandezza, ma va letto con cautela: il circuito quantistico lavora su un vettore che non è mai scritto per intero e da cui non si può leggere nessuna ampiezza senza ripetere l'esperimento. Il vantaggio è reale solo quando la QFT è un passaggio di un algoritmo più grande, come Shor.</p>
+
+<h3>4.2 QFT approssimata</h3>
+<p>Le rotazioni <m>CR_k</m> con k grande aggiungono fasi minuscole (<m>360^\circ/2^k</m>). Trascurarle, cioè mantenere solo quelle con <m>k\le m</m>, riduce il numero di porte da quadratico a circa <m>n\cdot m</m>. Coppersmith (1994) propose questa approssimazione, e Barenco, Ekert, Suominen e Törmä (1996) hanno mostrato che si possono fare approssimazioni anche estese prima che l'accuratezza ne risenta, con un vantaggio ulteriore in presenza di decoerenza.</p>
+{{TAB_AQFT}}
+
+<!-- ============================ 5 ============================ -->
+<h2 id="periodici">5. Stati periodici e interferenza (ponte verso Shor)</h2>
+
+<p>Nell'algoritmo di Shor, dopo l'esponenziazione modulare e la misura del secondo registro, il primo registro è uno "pettine" di ampiezze uguali a distanza r. La QFT trasforma il pettine in un altro pettine, di passo <m>Q/r</m>.</p>
+
+<h3>5.1 Il calcolo</h3>
+<p>Sia <m>Q=2^n</m> e sia <m>\ket{\psi}=\frac{1}{\sqrt M}\sum_{m=0}^{M-1}\ket{x_0+mr}</m>, dove M è il numero di valori <m>x_0+mr<Q</m>. L'ampiezza dell'uscita in k è</p>
+<mm>\beta_k=\frac{1}{\sqrt{QM}}\sum_{m=0}^{M-1}e^{2\pi i\,k(x_0+mr)/Q}=\frac{e^{2\pi i\,kx_0/Q}}{\sqrt{QM}}\sum_{m=0}^{M-1}\left(e^{2\pi i\,kr/Q}\right)^{m}.</mm>
+<p>È una somma geometrica di ragione <m>\theta=e^{2\pi i\,kr/Q}</m>. Se <m>kr/Q</m> è intero, <m>\theta=1</m> e la somma vale M: l'interferenza è costruttiva. Altrimenti la somma è piccola: l'interferenza è (quasi) distruttiva.</p>
+
+<h3>5.2 Caso r che divide Q</h3>
+<p>Allora <m>M=Q/r</m> e <m>\theta^M=e^{2\pi i\,k}=1</m> per ogni k. La somma vale esattamente M se <m>kr/Q</m> è intero e 0 negli altri casi. I picchi cadono in <m>k=s\,Q/r</m> con ampiezza di modulo <m>M/\sqrt{QM}=\sqrt{M/Q}=1/\sqrt r</m>, cioè probabilità <m>1/r</m> ciascuno.</p>
+<div class="box ex">
+<p><span class="lab">Esempio svolto: Q = 32, r = 4, x₀ = 1</span> I picchi sono in k = 0, 8, 16, 24, ciascuno con probabilità 1/4. La fase dell'ampiezza è <m>2\pi\,kx_0/Q</m>, cioè 0°, 90°, 180°, 270°: sono i colori diversi che vedi nell'istogramma del simulatore (preset «Shor N = 15, a = 7», con x₀ = 1; con x₀ = 0 tutte le fasi sono 0° e le barre hanno lo stesso colore).</p>
+</div>
+<p>In questo caso lo stato di partenza è un prodotto: gli indici <m>x_0, x_0+4,\dots</m> hanno gli ultimi due bit fissi e i tre bit superiori liberi. Resta un prodotto anche in uscita, per cui le sfere di Bloch restano di raggio 1 per tutto il circuito.</p>
+
+<h3>5.3 Caso r che non divide Q</h3>
+<p>Ora <m>kr/Q</m> è intero solo per alcuni k: con <m>Q=32</m> e <m>r=6</m>, <m>kr/Q=3k/16</m> è intero solo per <m>k=0</m> e <m>k=16</m>, che sono i soli picchi netti. Negli altri casi l'interferenza è parziale e il picco si distribuisce sugli interi più vicini ai multipli di <m>Q/r=5{,}33</m>. Per <m>x_0=0</m> le probabilità più alte sono:</p>
+{{TAB_PERIODICO}}
+<p>Nelle righe con k diverso da 0 e 16 si riconoscono gli interi più vicini ai multipli di <m>Q/r</m> (5 e 6 attorno a 5,33; 10 e 11 attorno a 10,67; 21 attorno a 21,33; 27 attorno a 26,67). È lo stesso fenomeno descritto nella sezione 4.7 della <a href="guida_algoritmo_di_shor.html">guida all'algoritmo di Shor</a> con N = 21: lì Q = 512 rende i picchi molto più netti.</p>
+
+<h3>5.4 Entanglement e sfere di Bloch</h3>
+<p>Con r = 6 lo stato non è un prodotto. Un argomento rigoroso: l'insieme degli indici con ampiezza non nulla è <m>\{0,6,12,18,24,30\}</m>, cioè <code>00000, 00110, 01100, 10010, 11000, 11110</code> in binario. In uno stato prodotto l'insieme degli indici possibili è il prodotto cartesiano degli insiemi dei singoli bit, quindi ha una cardinalità che è una potenza di 2. Qui sono 6, non una potenza di 2: lo stato è entangled.</p>
+<p>La sfera di Bloch di un singolo qubit descrive allora lo stato ridotto, e il vettore ha lunghezza minore di 1:</p>
+{{TAB_PUREZZA}}
+<p>È una limitazione importante della visualizzazione: le n sfere mostrano le marginali dei singoli qubit, ma non le correlazioni tra qubit, che in questi stati contengono l'informazione sul periodo. Per questo il simulatore affianca alle sfere l'istogramma delle probabilità di misura.</p>
+
+<!-- ============================ 6 ============================ -->
+<h2 id="simulatore">6. Usare il simulatore 3D</h2>
+<h3>6.1 Avvio</h3>
+<pre><code>cd C:\dev\QFT
+npm install
+npm run dev        # sviluppo, indirizzo mostrato dal terminale (di solito http://localhost:5173)
+npm test           # verifica della matematica contro la DFT
+npm run build      # versione statica nella cartella dist/</code></pre>
+<p>La versione costruita con <code>npm run build</code> deve essere servita da un server (ad esempio <code>npm run preview</code>): aprire <code>dist/index.html</code> con doppio clic non funziona, perché i moduli JavaScript non vengono caricati dal protocollo <code>file://</code>.</p>
+
+<h3>6.2 Controlli</h3>
+<table>
+<thead><tr><th>Controllo</th><th>Che cosa fa</th></tr></thead>
+<tbody>
+<tr><td>Numero di qubit</td><td>Da 2 a 5. Cambia il numero di sfere, il circuito e l'istogramma.</td></tr>
+<tr><td>Stato iniziale</td><td>Uno stato di base <m>\ket{b_0\cdots b_{n-1}}</m> oppure uno stato periodico: tre preset (r = 4, 6, 3) e un'opzione con r e offset <m>x_0</m> a scelta.</td></tr>
+<tr><td>Passo QFT</td><td>Cursore continuo sull'intero circuito; l'animazione interpola ciascuna porta (rotazione di Hadamard, fase graduale, scambio graduale).</td></tr>
+<tr><td>Qubit ispezionato</td><td>Seleziona il qubit di cui il pannello mostra fase azimutale, angolo polare e purezza |r|. Si può scegliere anche cliccando una sfera.</td></tr>
+<tr><td>Circuito</td><td>La porta attiva è evidenziata; cliccando una porta si salta al passo corrispondente.</td></tr>
+<tr><td>Istogramma</td><td>Probabilità di misura di ogni k, colorata in base alla fase dell'ampiezza; passando il mouse si legge il valore esatto.</td></tr>
+</tbody>
+</table>
+
+<h3>6.3 Convenzioni grafiche</h3>
+<ul>
+<li>Polo nord = <m>\ket0</m>, polo sud = <m>\ket1</m>; <m>\ket{+}</m> è l'asse verso l'osservatore, <m>\ket{+i}</m> l'asse a destra (terna destrorsa con z in alto).</li>
+<li>La freccia è il vettore di Bloch dello stato ridotto del qubit. Se è più corta del raggio, il filo sottile e il puntino indicano la direzione sulla superficie.</li>
+<li>La linea colorata sulla sfera è la traiettoria completa del qubit lungo il circuito: la parte piena è il tratto già percorso.</li>
+<li>L'arco sopra le sfere collega i qubit coinvolti da una fase controllata (o da uno scambio).</li>
+</ul>
+<div class="box thm">
+<p><span class="lab">Attenzione</span> Il simulatore calcola lo stato esatto di tutti i qubit (vettore di <m>2^n</m> ampiezze complesse, con n ≤ 5), non un'approssimazione. Non è un modello di un computer reale: non include rumore né errori di porta.</p>
+</div>
+
+<!-- ============================ 7 ============================ -->
+<h2 id="esercizi">7. Esercizi con soluzioni</h2>
+<p>Prova a risolverli a mano prima di aprire la soluzione.</p>
+
+<details><summary>Esercizio 1. Calcola <m>F_4\ket{2}</m> e verifica che sia un prodotto di due qubit.</summary><div>
+<p>La colonna j = 2 ha elementi <m>i^{2k}=(-1)^k</m>, quindi <m>F_4\ket2=\tfrac12(\ket0-\ket1+\ket2-\ket3)</m>. Con la formula a prodotto (n = 2): <m>l=1</m>: fase <m>2\pi\cdot2/2=2\pi</m>, cioè <m>(\ket0+\ket1)/\sqrt2</m>; <m>l=2</m>: fase <m>2\pi\cdot2/4=\pi</m>, cioè <m>(\ket0-\ket1)/\sqrt2</m>. Il prodotto è <m>\tfrac12(\ket{00}-\ket{01}+\ket{10}-\ket{11})</m>, che coincide con il risultato diretto (con <m>\ket k=\ket{k_1k_2}</m>).</p>
+</div></details>
+
+<details><summary>Esercizio 2. Per n = 3 e j = 6 = 110, quali sono le fasi dei tre qubit prima e dopo lo scambio finale?</summary><div>
+<p>Formula a prodotto: <m>\varphi_1=2\pi\cdot6/2=6\pi\to0^\circ</m>; <m>\varphi_2=2\pi\cdot6/4=3\pi\to180^\circ</m>; <m>\varphi_3=2\pi\cdot6/8=3\pi/2\to270^\circ</m>. <strong>Dopo</strong> lo scambio: <code>q₀</code> a 0°, <code>q₁</code> a 180°, <code>q₂</code> a 270°. <strong>Prima</strong> dello scambio i fattori sono in ordine inverso: <code>q₀</code> a 270°, <code>q₁</code> a 180°, <code>q₂</code> a 0°. {{VERIF_ES2}}</p>
+</div></details>
+
+<details><summary>Esercizio 3. Quante porte servono per n = 6? E quante operazioni richiede la FFT classica sullo stesso vettore?</summary><div>
+<p>H: 6. Fasi controllate: <m>6\cdot5/2=15</m>. Scambi: <m>\lfloor 6/2\rfloor=3</m>. Totale 24 porte. La FFT classica: <m>n\,2^n=6\cdot64=384</m> (ordine di grandezza).</p>
+</div></details>
+
+<details><summary>Esercizio 4. Mostra che la QFT di <m>\ket{0\cdots0}</m> è la sovrapposizione uniforme, e collega il risultato al passo 1 di Shor.</summary><div>
+<p>Per j = 0 tutte le fasi <m>2\pi\cdot0/2^l</m> sono nulle e la formula a prodotto dà <m>\ket{+}^{\otimes n}=\frac{1}{\sqrt N}\sum_k\ket k</m>, cioè lo stesso stato prodotto da <m>H^{\otimes n}</m>. Nell'algoritmo di Shor il primo passo prepara proprio questa sovrapposizione di tutti gli x. Nel simulatore, con stato iniziale <code>|000⟩</code> le sfere partono ai poli e finiscono tutte su |+⟩ (azimut 0°).</p>
+</div></details>
+
+<details><summary>Esercizio 5. Per n = 4, r = 4, x₀ = 1, trova i picchi dopo la QFT e le loro fasi.</summary><div>
+<p>Q = 16, r divide Q, <m>M=4</m>. I picchi sono in <m>k=s\cdot Q/r=4s</m>, cioè 0, 4, 8, 12, ciascuno con probabilità <m>1/r=1/4</m>. La fase è <m>2\pi\,kx_0/Q=2\pi k/16</m>: 0°, 90°, 180°, 270°. {{VERIF_ES5}}</p>
+</div></details>
+
+<details><summary>Esercizio 6. Perché lo stato periodico con r = 6 su 5 qubit (x₀ = 0) non può essere un prodotto di qubit?</summary><div>
+<p>Il supporto è <m>\{0,6,12,18,24,30\}</m>: sei indici. In uno stato prodotto il supporto è il prodotto cartesiano dei supporti dei singoli qubit, ciascuno di 1 o 2 elementi, quindi ha cardinalità <m>2^s</m> con <m>s\le5</m>. Sei non è una potenza di 2, quindi lo stato è entangled. Il simulatore lo conferma con vettori di Bloch di lunghezza minore di 1 (tabella della sezione 5.4).</p>
+</div></details>
+
+<!-- ============================ 8 ============================ -->
+<h2 id="fonti">8. Fonti</h2>
+<ul>
+<li>M. A. Nielsen, I. L. Chuang, <em>Quantum Computation and Quantum Information</em>, Cambridge University Press, cap. 5 (trasformata di Fourier quantistica e stima di fase).</li>
+<li>D. Coppersmith, <em>An approximate Fourier transform useful in quantum factoring</em>, IBM Research Report RC 19642 (1994). <a href="https://arxiv.org/abs/quant-ph/0201067">arXiv:quant-ph/0201067</a>.</li>
+<li>A. Barenco, A. Ekert, K.-A. Suominen, P. Törmä, <em>Approximate quantum Fourier transform and decoherence</em>, Phys. Rev. A 54, 139 (1996). <a href="https://arxiv.org/abs/quant-ph/9601018">arXiv:quant-ph/9601018</a>.</li>
+<li>P. W. Shor, <em>Polynomial-time algorithms for prime factorization and discrete logarithms on a quantum computer</em>, SIAM J. Comput. 26(5), 1484 (1997). <a href="https://arxiv.org/abs/quant-ph/9508027">arXiv:quant-ph/9508027</a>.</li>
+<li>Guida complementare: <a href="guida_algoritmo_di_shor.html">L'algoritmo di Shor</a> (in questa stessa cartella).</li>
+</ul>
+
+<!-- ============================ 9 ============================ -->
+<h2 id="opinione">9. Valutazione conclusiva</h2>
+<p>La QFT è l'esempio più pulito di che cosa significhi "pensare in fasi": per uno stato di base la risposta è un elenco di n angoli, e il circuito non fa altro che accumulare quegli angoli un bit alla volta. Il vantaggio di costo (quadratico in n contro <m>n\,2^n</m>) è verificato dal conteggio delle porte, ma non va confuso con un'accelerazione della FFT: l'uscita non è leggibile se non attraverso misure, e il suo valore sta nell'essere un componente di algoritmi come Shor e la stima di fase.</p>
+<p>Sul piano didattico, la visualizzazione con le sfere di Bloch è fedele finché lo stato è un prodotto (stati di base, periodi potenze di 2) e diventa parziale quando c'è entanglement, perché mostra soltanto le marginali. Per questo la combinazione utile è sfere più istogramma: le prime mostrano la meccanica delle fasi, il secondo mostra che cosa si misura. Il passo successivo naturale è collegare questa simulazione all'estrazione del periodo con le frazioni continue, già svolta nella guida su Shor.</p>
+
+</main>
+</body>
+</html>

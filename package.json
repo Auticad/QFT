@@ -1,0 +1,23 @@
+{
+  "name": "qft-bloch-3d",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Simulatore 3D della Trasformata di Fourier Quantistica sulle sfere di Bloch",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "test": "node --test",
+    "guida": "node docs/build-guida.mjs"
+  },
+  "dependencies": {
+    "@fontsource/ibm-plex-mono": "^5.2.0",
+    "@fontsource/ibm-plex-sans": "^5.2.0",
+    "three": "^0.187.0"
+  },
+  "devDependencies": {
+    "katex": "^0.16.0",
+    "vite": "^8.0.0"
+  }
+}

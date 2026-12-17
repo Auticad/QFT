@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>L'algoritmo di Shor: dalla fattorizzazione al periodo, passo per passo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:ital,wght@0,400;0,600;1,400&family=IBM+Plex+Sans:ital,wght@0,400;0,600;0,700;1,400&display=swap" rel="stylesheet">
+<style>
+:root{--acc:#e6a817;--ink:#1a1a1a;--mut:#6a6a6a;--code:#fffdf0;--warn:#fff8e1;--ok:#e8f5e9;--okb:#2e7d32;--lab:#f5edd8;--flag:#1565c0;}
+*{box-sizing:border-box}
+html{background:#fff}
+body{background:#fff;color:var(--ink);font-family:'IBM Plex Sans','Segoe UI',Arial,sans-serif;font-size:16px;line-height:1.62;margin:0;padding:0 18px}
+main{max-width:860px;margin:0 auto;padding:36px 0 80px}
+h1{color:var(--acc);font-size:2.3rem;line-height:1.15;margin:0 0 6px;font-weight:700}
+h2{color:var(--acc);font-size:1.5rem;margin:2.6em 0 .6em;padding-bottom:.25em;border-bottom:2px solid var(--acc);font-weight:700}
+h3{font-size:1.15rem;margin:1.9em 0 .5em;font-weight:700}
+h4{font-size:1rem;margin:1.4em 0 .3em;font-weight:700;color:var(--mut)}
+p{margin:.7em 0}
+a{color:var(--flag)}
+.sub{font-size:1.1rem;color:var(--mut);margin:0 0 10px}
+.meta{font-size:.88rem;color:var(--mut);margin-bottom:26px}
+code,.mono{font-family:'IBM Plex Mono',Consolas,monospace}
+code{background:#f0ede8;color:#8b4513;padding:1px 5px;border-radius:3px;font-size:.88em}
+pre{background:var(--code);border-left:3px solid var(--acc);padding:12px 14px;overflow-x:auto;font-family:'IBM Plex Mono',Consolas,monospace;font-size:.84rem;line-height:1.5;margin:1em 0;color:#000}
+pre code{background:none;color:inherit;padding:0;font-size:inherit}
+.kw{color:#b8860b;font-weight:700}.str{color:#2e7d32}.num{color:#b85c00}.var{color:#6a1b9a;font-style:italic}.com{color:#6a6a6a;font-style:italic}
+table{border-collapse:collapse;width:100%;margin:1em 0;font-size:.93rem}
+thead th{background:var(--acc);color:var(--ink);text-align:left;padding:7px 10px;border:1px solid #d49a12}
+td,th{padding:6px 10px;border:1px solid #e8e0c8;vertical-align:top}
+tbody th{background:#faf6ea;text-align:left;font-weight:600}
+td.c,th.c{text-align:center}
+.box{margin:1.2em 0;padding:12px 16px;border-left:4px solid var(--acc);background:var(--code);break-inside:avoid}
+.box>p:first-child{margin-top:.2em}.box>p:last-child{margin-bottom:.2em}
+.lab{display:inline-block;background:var(--lab);font-family:'IBM Plex Mono',Consolas,monospace;font-size:.78rem;font-weight:600;padding:1px 8px;border-radius:3px;margin-right:6px}
+.thm{background:var(--warn)}
+.ex{background:var(--ok);border-left-color:var(--okb)}
+.proof{background:#fff;border-left:3px solid var(--mut)}
+.cur{background:#fff;border:1px dashed var(--acc);border-left:4px solid var(--acc)}
+.sum{background:var(--ok);border-left-color:var(--okb);padding:14px 18px}
+.sum ul{margin:.4em 0 .2em;padding-left:1.2em}.sum li{margin:.35em 0}
+.formula{margin:.9em 0;overflow-x:auto;text-align:center}
+.katex-display{display:block;margin:.9em 0;overflow-x:auto;overflow-y:hidden;text-align:center}
+math{font-size:1.08em}
+math[display="block"]{font-size:1.12em}
+.toc{background:#fff;border:1px solid #e8e0c8;padding:10px 20px;margin:20px 0}
+.toc ol{margin:.2em 0;padding-left:1.3em;columns:1}.toc li{margin:.15em 0}
+.toc a{color:var(--acc);text-decoration:none;font-weight:600}
+.toc a:hover{text-decoration:underline}
+figure{margin:1.4em 0;text-align:center}
+figure svg{max-width:100%;height:auto}
+figcaption{font-size:.85rem;color:var(--mut);margin-top:.4em;text-align:left}
+.step{display:inline-block;min-width:1.7em;height:1.7em;line-height:1.7em;text-align:center;background:var(--acc);color:var(--ink);font-weight:700;border-radius:50%;margin-right:8px}
+.sh-wrap{border:1px solid #e8e0c8;background:#fff;padding:14px 16px;margin:1.2em 0}
+.sh-row{display:flex;flex-wrap:wrap;gap:14px;align-items:flex-end;margin-bottom:10px}
+.sh-row label{font-size:.85rem;color:var(--mut);display:block;margin-bottom:2px}
+.sh-wrap select,.sh-wrap input{font:inherit;padding:5px 8px;border:1px solid var(--acc);background:#fff;color:var(--ink);border-radius:3px;width:100px}
+.sh-wrap button{font:inherit;font-weight:600;padding:6px 14px;background:var(--acc);color:var(--ink);border:1px solid #c98f0e;border-radius:3px;cursor:pointer}
+.sh-wrap button:hover{background:#f0b930}
+.sh-wrap button.alt{background:#fff}
+#sh-msg.warn{background:var(--warn);border-left:4px solid var(--acc);padding:8px 12px;margin:8px 0}
+#sh-msg.ok{background:var(--ok);border-left:4px solid var(--okb);padding:8px 12px;margin:8px 0}
+.sh-table th{width:30%}
+details{border:1px solid #e8e0c8;margin:.7em 0;background:#fff}
+details>summary{cursor:pointer;padding:8px 12px;font-weight:600;background:#faf6ea}
+details>div{padding:4px 14px 10px}
+ol.alg{counter-reset:s;list-style:none;padding-left:0}
+ol.alg>li{counter-increment:s;margin:.5em 0;padding-left:2.4em;position:relative}
+ol.alg>li::before{content:counter(s);position:absolute;left:0;top:.05em;width:1.7em;height:1.7em;line-height:1.7em;text-align:center;background:var(--acc);color:var(--ink);font-weight:700;border-radius:50%}
+.q{color:var(--flag);font-weight:600}
+@media print{
+ body{padding:0;font-size:11pt}main{max-width:none;padding:0}
+ pre{white-space:pre-wrap;break-inside:avoid}
+ h2,h3{break-after:avoid}.box,table,figure,details,.sh-wrap{break-inside:avoid}
+ .sh-wrap button{display:none}
+ a{color:inherit}
+}
+</style>
+</head>
+<body>
+<main>
+
+<h1>L'algoritmo di Shor</h1>
+<p class="sub">Dalla fattorizzazione al periodo: la matematica passo per passo, con N = 15 come esempio guida</p>
+<p class="meta">Guida divulgativa a difficoltà progressiva &middot; aggiornata al 17 dicembre 2026 &middot; include calcolatore interattivo, codice Python ed esercizi con soluzioni</p>
+
+<div class="box sum">
+<p><span class="lab">Sintesi in 30 secondi</span></p>
+<ul>
+<li><strong>Il problema.</strong> Fattorizzare N = p·q è la difficoltà su cui poggia RSA. Il miglior algoritmo classico noto ha costo sub-esponenziale nel numero di bit di N: abbastanza lento da rendere sicure chiavi da 2048 bit.</li>
+<li><strong>L'idea di Shor (1994).</strong> La fattorizzazione si riduce a trovare il periodo r della funzione f(x) = a<sup>x</sup> mod N. Una volta noto r (pari), due massimi comuni divisori restituiscono i fattori, con probabilità almeno 1/2 per ogni scelta di a. Questa parte è matematica classica.</li>
+<li><strong>Il ruolo del computer quantistico.</strong> Serve solo a trovare r. Prepara tutti gli x in sovrapposizione, calcola a<sup>x</sup> mod N, applica la trasformata di Fourier quantistica: l'interferenza concentra la probabilità sui multipli di Q/r. Le frazioni continue estraggono r dalla misura.</li>
+<li><strong>Esempio.</strong> N = 15, a = 7: periodo r = 4, x = 7<sup>2</sup> mod 15 = 4, MCD(3, 15) = 3, MCD(5, 15) = 5. Quindi 15 = 3 × 5.</li>
+<li><strong>Stato dell'arte.</strong> Per quanto risulta dalle fonti pubbliche, nessuna macchina oggi fattorizza numeri crittograficamente rilevanti. La stima di Gidney (2025) è di meno di un milione di qubit rumorosi e meno di una settimana per RSA-2048. NIST prevede di deprecare RSA dopo il 2030 e di vietarlo dopo il 2035.</li>
+</ul>
+</div>
+
+<div class="toc">
+<strong>Indice</strong>
+<ol>
+<li><a href="#problema">Il problema e perché conta</a></li>
+<li><a href="#strumenti">Gli strumenti matematici, da zero</a></li>
+<li><a href="#riduzione">Dalla fattorizzazione al periodo (parte classica)</a></li>
+<li><a href="#quantistica">Trovare il periodo con un computer quantistico</a></li>
+<li><a href="#python">Il codice: la pipeline in Python</a></li>
+<li><a href="#calcolatore">Calcolatore interattivo</a></li>
+<li><a href="#risorse">Costi, risorse e stato dell'hardware</a></li>
+<li><a href="#crittografia">Implicazioni per la crittografia</a></li>
+<li><a href="#esercizi">Esercizi con soluzioni</a></li>
+<li><a href="#fonti">Fonti</a></li>
+<li><a href="#opinione">Valutazione conclusiva</a></li>
+</ol>
+</div>
+
+<p><strong>Come leggerla.</strong> Per l'idea generale bastano la sintesi e le sezioni 1, 3 e 4.2. Per la matematica completa segui l'ordine: ogni formula è accompagnata da un calcolo svolto su N = 15 (e, dove serve un caso più ricco, su N = 21). Le formule sono scritte in MathML e si vedono senza connessione internet nei browser moderni.</p>
+
+<div class="box cur">
+<p><span class="lab">Curiosità</span> Nel 1994 Peter Shor mostrò che un problema ritenuto intrattabile ha un lato nascosto: la periodicità. L'intera costruzione si regge su un fatto che si impara alle superiori, il resto della divisione, e su un'osservazione della fisica: le ampiezze quantistiche si sommano e si cancellano come onde.</p>
+</div>
+
+<!-- ============================ 1 ============================ -->
+<h2 id="problema">1. Il problema e perché conta</h2>
+
+<p>Fattorizzare 15 richiede un secondo: 3 × 5. Fattorizzare un modulo RSA da 2048 bit, un numero di 617 cifre decimali, non è alla portata di alcun computer classico noto. Su questa asimmetria (moltiplicare è facile, invertire è difficile) si regge la crittografia a chiave pubblica più diffusa.</p>
+
+<h3>1.1 RSA in miniatura</h3>
+<p>Con i numeri piccoli di questa guida si può eseguire un RSA completo a mano. Chi conosce i fattori di N calcola la chiave privata; chi non li conosce deve fattorizzare.</p>
+<table>
+<thead><tr><th>Passo</th><th>Calcolo con N = 15</th></tr></thead>
+<tbody>
+<tr><td>Scelta di due primi</td><td>p = 3, q = 5, quindi N = p·q = 15</td></tr>
+<tr><td>Funzione di Eulero</td><td><m>\varphi(N)=(p-1)(q-1)=2\cdot 4=8</m></td></tr>
+<tr><td>Esponente pubblico</td><td>e = 3, con MCD(3, 8) = 1. La chiave pubblica è (N, e) = (15, 3)</td></tr>
+<tr><td>Esponente privato</td><td>d tale che <m>e\,d\equiv 1 \pmod{8}</m>: d = 3, perché 3·3 = 9 = 8 + 1</td></tr>
+<tr><td>Cifratura di m = 2</td><td><m>c = m^e \bmod N = 2^3 \bmod 15 = 8</m></td></tr>
+<tr><td>Decifratura</td><td><m>c^d \bmod N = 8^3 \bmod 15 = 512 \bmod 15 = 2</m>, perché 512 = 34·15 + 2</td></tr>
+</tbody>
+</table>
+<p>Un attaccante che conosce solo (15, 3) può ricostruire d appena scopre che 15 = 3 × 5, perché da p e q si ottiene φ(N). Vale anche il viceversa: conoscere φ(N) equivale a fattorizzare N, dato che p + q = N − φ(N) + 1 e p, q sono le radici di un'equazione di secondo grado.</p>
+
+<h3>1.2 Quanto è difficile, e quanto lo diventa</h3>
+<p>Sia n = ⌈log<sub>2</sub> N⌉ il numero di bit di N. Il miglior algoritmo classico noto per numeri grandi, il crivello dei campi di numeri generale (GNFS), ha costo euristico</p>
+<mm>T_{\mathrm{GNFS}}(N)=\exp\!\Big(\big(\tfrac{64}{9}\big)^{1/3}\,(\ln N)^{1/3}\,(\ln\ln N)^{2/3}\,(1+o(1))\Big)</mm>
+<p>È sub-esponenziale ma non polinomiale in n. Per N di 2048 bit l'esponente vale circa 81 in base e (trascurando il termine o(1)), cioè un ordine di grandezza di 2<sup>117</sup> operazioni, in linea con i circa 112 bit di sicurezza che si attribuiscono a RSA-2048. L'algoritmo di Shor ha invece costo polinomiale in n: con l'aritmetica "scolastica" il termine dominante è l'esponenziazione modulare, dell'ordine di n³ porte elementari.</p>
+<p>Polinomiale non significa piccolo. La correzione d'errore moltiplica i qubit fisici per centinaia o migliaia, e questo è il vero collo di bottiglia, come si vede nella sezione 7.</p>
+
+<!-- ============================ 2 ============================ -->
+<h2 id="strumenti">2. Gli strumenti matematici, da zero</h2>
+
+<p>L'algoritmo usa cinque idee di teoria dei numeri. Nessuna richiede più della divisione con resto.</p>
+
+<h3>2.1 Divisibilità e massimo comune divisore</h3>
+<div class="box">
+<p><span class="lab">Definizione</span> a divide b, in simboli <m>a\mid b</m>, se esiste un intero k con b = a·k. Il massimo comune divisore <m>\gcd(a,b)</m> è il più grande intero che divide sia a sia b. Due numeri con MCD uguale a 1 si dicono <em>coprimi</em>.</p>
+</div>
+<div class="box thm">
+<p><span class="lab">Lemma di Euclide</span> <m>\gcd(a,b)=\gcd(b,\;a \bmod b)</m>.</p>
+<p>Perché: se a = qb + s con s = a mod b, ogni divisore comune di a e b divide anche s = a − qb; viceversa ogni divisore comune di b e s divide a = qb + s. Le due coppie hanno quindi gli stessi divisori comuni.</p>
+</div>
+<p>Applicando il lemma finché il resto vale 0 si ottiene l'algoritmo di Euclide. Esempio con MCD(91, 35):</p>
+<table>
+<thead><tr><th>a</th><th>b</th><th>quoziente</th><th>resto</th></tr></thead>
+<tbody>
+<tr><td>91</td><td>35</td><td>2</td><td>21</td></tr>
+<tr><td>35</td><td>21</td><td>1</td><td>14</td></tr>
+<tr><td>21</td><td>14</td><td>1</td><td>7</td></tr>
+<tr><td>14</td><td>7</td><td>2</td><td>0</td></tr>
+</tbody>
+</table>
+<p>L'ultimo resto non nullo è 7, quindi MCD(91, 35) = 7. Il numero di passi cresce linearmente con il numero di cifre (teorema di Lamé): l'MCD si calcola velocemente anche per numeri di centinaia di cifre. È il motivo per cui l'ultimo passo di Shor è facile, mentre la fattorizzazione non lo è.</p>
+
+<h3>2.2 Aritmetica modulare</h3>
+<div class="box">
+<p><span class="lab">Definizione</span> a e b sono congrui modulo N, <m>a\equiv b \pmod N</m>, se N divide a − b, cioè se hanno lo stesso resto nella divisione per N.</p>
+</div>
+<p>L'esempio quotidiano è l'orologio: le 17 e le 5 coincidono modulo 12. La congruenza rispetta somma e prodotto: se <m>a\equiv a'</m> e <m>b\equiv b'</m> allora <m>a+b\equiv a'+b'</m> e <m>ab\equiv a'b'</m> (modulo N). Ne segue che si può ridurre modulo N a ogni passo di un calcolo, e quindi anche calcolare potenze senza far crescere i numeri:</p>
+<mm>7^2=49=3\cdot15+4\;\Rightarrow\;7^2\equiv 4,\qquad 7^4\equiv 4^2=16\equiv 1 \pmod{15}</mm>
+<p><strong>Inverso modulare.</strong> Se MCD(a, N) = 1 esiste un inverso <m>a^{-1}</m> con <m>a\,a^{-1}\equiv 1 \pmod N</m> (identità di Bézout: ua + vN = 1 per opportuni interi u, v). Per esempio 7·13 = 91 = 6·15 + 1, quindi <m>7^{-1}\equiv 13 \pmod{15}</m>. Se invece MCD(a, N) &gt; 1 l'inverso non esiste: 3x ≡ 1 (mod 15) non ha soluzioni, perché 3x − 15k è sempre multiplo di 3.</p>
+<p>Gli interi coprimi con N formano, con il prodotto modulo N, un insieme chiuso (prodotti e inversi restano nell'insieme): il gruppo <m>(\mathbb{Z}/N\mathbb{Z})^{\times}</m>. Per N = 15 sono {1, 2, 4, 7, 8, 11, 13, 14}, otto elementi.</p>
+
+<h3>2.3 Potenze, ordine e periodo</h3>
+<p>Fissiamo N = 15 e a = 7 (coprimo con 15) e calcoliamo le potenze riducendo a ogni passo: 7<sup>2</sup> ≡ 4; 7<sup>3</sup> ≡ 4·7 = 28 = 15 + 13 ≡ 13; 7<sup>4</sup> ≡ 13·7 = 91 = 6·15 + 1 ≡ 1.</p>
+<table>
+<thead><tr><th>x</th><th class="c">0</th><th class="c">1</th><th class="c">2</th><th class="c">3</th><th class="c">4</th><th class="c">5</th><th class="c">6</th><th class="c">7</th><th class="c">8</th></tr></thead>
+<tbody><tr><td><m>7^x \bmod 15</m></td><td class="c">1</td><td class="c">7</td><td class="c">4</td><td class="c">13</td><td class="c">1</td><td class="c">7</td><td class="c">4</td><td class="c">13</td><td class="c">1</td></tr></tbody>
+</table>
+<p>La sequenza è periodica con periodo 4. Non è una coincidenza dei numeri scelti.</p>
+<div class="box">
+<p><span class="lab">Definizione</span> Se MCD(a, N) = 1, l'<strong>ordine</strong> (o periodo) di a modulo N è il più piccolo intero r &gt; 0 tale che <m>a^r\equiv 1 \pmod N</m>.</p>
+</div>
+<p><strong>L'ordine esiste.</strong> Le N + 1 potenze a<sup>0</sup>, …, a<sup>N</sup> assumono al più N valori distinti modulo N. Per il principio dei cassetti due coincidono: a<sup>i</sup> ≡ a<sup>j</sup> con i &lt; j. Poiché a è invertibile, si semplifica a<sup>i</sup> e resta a<sup>j−i</sup> ≡ 1.</p>
+<div class="box thm">
+<p><span class="lab">Lemma 1</span> Se r è l'ordine di a modulo N, allora <m>a^x\equiv a^y \pmod N \iff x\equiv y \pmod r</m>. In particolare <m>a^e\equiv 1</m> se e solo se r divide e.</p>
+</div>
+<div class="box proof">
+<p><span class="lab">Dimostrazione</span> (⇐) Se y = x + kr allora <m>a^y=a^x(a^r)^k\equiv a^x</m>. (⇒) Se <m>a^x\equiv a^y</m> con x &lt; y, moltiplicando per <m>(a^{-1})^x</m> si ottiene <m>a^{y-x}\equiv 1</m>. L'insieme degli esponenti e ≥ 0 con a<sup>e</sup> ≡ 1 è chiuso per sottrazione, quindi è formato dai multipli del suo minimo positivo r. Dunque r divide y − x. ∎</p>
+</div>
+<p><strong>Conseguenza.</strong> La funzione <m>f(x)=a^x \bmod N</m> è periodica di periodo esatto r e, dentro un periodo, assume r valori tutti distinti. Per a = 7 e N = 15: periodo 4, valori (1, 7, 4, 13). Questa è la struttura che il computer quantistico sfrutta.</p>
+
+<h4>Calcolare a<sup>e</sup> mod N in fretta: elevamenti al quadrato ripetuti</h4>
+<p>Per calcolare 7<sup>13</sup> mod 15 non servono 12 moltiplicazioni. Si scrive 13 in binario, 1101<sub>2</sub> = 8 + 4 + 1, e si elevano al quadrato i risultati successivi: 7<sup>1</sup> = 7; 7<sup>2</sup> ≡ 4; 7<sup>4</sup> ≡ 4<sup>2</sup> = 16 ≡ 1; 7<sup>8</sup> ≡ 1. Allora 7<sup>13</sup> = 7<sup>8</sup>·7<sup>4</sup>·7<sup>1</sup> ≡ 1·1·7 = 7. Bastano circa log<sub>2</sub> e quadrature e al più altrettante moltiplicazioni. È la stessa funzione che il circuito quantistico deve calcolare in forma reversibile, per tutti gli x contemporaneamente.</p>
+
+<h3>2.4 Eulero e gli ordini modulo 15</h3>
+<div class="box thm">
+<p><span class="lab">Teorema di Eulero</span> Se MCD(a, N) = 1 allora <m>a^{\varphi(N)}\equiv 1 \pmod N</m>, dove φ(N) è il numero di interi in [1, N] coprimi con N. Per N = p·q con p, q primi vale <m>\varphi(N)=(p-1)(q-1)</m>.</p>
+</div>
+<p>Per il Lemma 1 ne segue che <strong>r divide φ(N)</strong>, e quindi r ≤ φ(N) &lt; N. Per N = 15 si ha φ = 8, perciò r ∈ {1, 2, 4, 8}. La tabella completa degli ordini conferma la regola.</p>
+<table>
+<thead><tr><th>a</th><th class="c">1</th><th class="c">2</th><th class="c">4</th><th class="c">7</th><th class="c">8</th><th class="c">11</th><th class="c">13</th><th class="c">14</th></tr></thead>
+<tbody><tr><td>ordine r</td><td class="c">1</td><td class="c">4</td><td class="c">2</td><td class="c">4</td><td class="c">4</td><td class="c">2</td><td class="c">4</td><td class="c">2</td></tr></tbody>
+</table>
+<p>Il fatto che r sia minore di N sarà utile nella sezione 4.7. Notare anche che conoscere φ(N) darebbe subito r (come divisore di φ), ma calcolare φ(N) equivale a fattorizzare N: non è una scorciatoia.</p>
+
+<h3>2.5 Le radici quadrate di 1: il cuore del trucco</h3>
+<p>Consideriamo l'equazione <m>x^2\equiv 1 \pmod N</m>, cioè N divide (x − 1)(x + 1). Se N = p è primo, p deve dividere uno dei due fattori, quindi x ≡ ±1: solo radici <em>banali</em>. Se N = p·q cambia tutto. Per il teorema cinese del resto, un residuo x modulo N equivale alla coppia (x mod p, x mod q), e x² ≡ 1 vale se e solo se x² ≡ 1 sia modulo p sia modulo q. Ciascuna componente può quindi essere +1 o −1 in modo indipendente: quattro soluzioni.</p>
+<table>
+<thead><tr><th>x (mod 15)</th><th>x mod 3</th><th>x mod 5</th><th>x² mod 15</th><th>tipo</th></tr></thead>
+<tbody>
+<tr><td>1</td><td>1</td><td>1</td><td>1</td><td>banale (+1)</td></tr>
+<tr><td>14</td><td>2 ≡ −1</td><td>4 ≡ −1</td><td>196 = 13·15 + 1 → 1</td><td>banale (−1)</td></tr>
+<tr><td><strong>4</strong></td><td>1</td><td>4 ≡ −1</td><td>16 → 1</td><td><strong>non banale</strong></td></tr>
+<tr><td><strong>11</strong></td><td>2 ≡ −1</td><td>1</td><td>121 = 8·15 + 1 → 1</td><td><strong>non banale</strong></td></tr>
+</tbody>
+</table>
+<p>Una radice non banale x (con x ≢ ±1) rivela i fattori: N divide (x − 1)(x + 1) senza dividere nessuno dei due, quindi i fattori di N si distribuiscono fra i due termini. Con x = 4: MCD(4 − 1, 15) = MCD(3, 15) = 3 e MCD(4 + 1, 15) = MCD(5, 15) = 5. Con x = 11: MCD(10, 15) = 5 e MCD(12, 15) = 3.</p>
+<div class="box cur">
+<p><span class="lab">Idea chiave</span> L'algoritmo di Shor è una macchina per produrre radici quadrate non banali di 1 modulo N. Il periodo r serve a questo: se r è pari, x = a<sup>r/2</sup> soddisfa x² = a<sup>r</sup> ≡ 1.</p>
+</div>
+
+<!-- ============================ 3 ============================ -->
+<h2 id="riduzione">3. Dalla fattorizzazione al periodo (parte classica)</h2>
+
+<p>Sia N un intero dispari, composto, non potenza di un primo (gli altri casi si risolvono classicamente: N pari ha il fattore 2; se N = p<sup>k</sup> si calcola la radice k-esima intera). L'algoritmo è:</p>
+<ol class="alg">
+<li>Scegli a a caso in {2, …, N − 1}.</li>
+<li>Calcola g = MCD(a, N). Se g &gt; 1 hai già un fattore (caso fortunato, probabilità piccola per N grande): fine.</li>
+<li><span class="q">Passo quantistico:</span> trova il periodo r di <m>f(x)=a^x \bmod N</m>.</li>
+<li>Se r è dispari, torna al passo 1.</li>
+<li>Calcola <m>x=a^{r/2} \bmod N</m>. Se <m>x\equiv -1 \pmod N</m>, torna al passo 1.</li>
+<li>Restituisci <m>\gcd(x-1,N)</m> e <m>\gcd(x+1,N)</m>: sono fattori non banali di N.</li>
+</ol>
+
+<div class="box thm">
+<p><span class="lab">Teorema 1 (correttezza)</span> Se r è pari e <m>x=a^{r/2}\not\equiv -1 \pmod N</m>, allora MCD(x − 1, N) e MCD(x + 1, N) sono divisori propri di N (diversi da 1 e da N).</p>
+</div>
+<div class="box proof">
+<p><span class="lab">Dimostrazione</span> Per definizione <m>x^2=a^r\equiv 1</m>, quindi N divide (x − 1)(x + 1). Inoltre x ≢ 1: infatti r/2 &lt; r e r è il più piccolo esponente positivo con a<sup>e</sup> ≡ 1. Dunque N non divide x − 1. Per ipotesi N non divide x + 1.</p>
+<p>Sia g = MCD(x − 1, N). Se fosse g = N, N dividerebbe x − 1: escluso. Se fosse g = 1, N sarebbe coprimo con x − 1 e dividendo il prodotto (x − 1)(x + 1) dovrebbe dividere x + 1: escluso. Quindi 1 &lt; g &lt; N. Lo stesso ragionamento, scambiando i ruoli, vale per MCD(x + 1, N). ∎</p>
+</div>
+
+<div class="box ex">
+<p><span class="lab">Esempio svolto: N = 15, a = 7</span></p>
+<p>Passo 2: MCD(7, 15) = 1, nessun colpo di fortuna. Passo 3: il periodo è r = 4 (tabella della sezione 2.3). Passo 4: r è pari. Passo 5: <m>x=7^{2}=49\equiv 4</m>, e 4 ≢ −1 ≡ 14. Passo 6: MCD(3, 15) = 3 e MCD(5, 15) = 5. Verifica: 3 × 5 = 15.</p>
+</div>
+
+<h3>3.1 Quando un a non funziona</h3>
+<table>
+<thead><tr><th>N, a</th><th>r</th><th>Che cosa succede</th></tr></thead>
+<tbody>
+<tr><td>15, a = 3</td><td>—</td><td>MCD(3, 15) = 3: fattore trovato subito</td></tr>
+<tr><td>15, a = 14</td><td>2</td><td>x = 14 ≡ −1: MCD(13, 15) = 1 e MCD(15, 15) = 15, entrambi banali. Si riprova</td></tr>
+<tr><td>21, a = 4</td><td>3</td><td>r dispari (4<sup>3</sup> = 64 = 3·21 + 1). Si riprova</td></tr>
+<tr><td>21, a = 5</td><td>6</td><td>x = 5<sup>3</sup> = 125 ≡ 20 ≡ −1. Si riprova</td></tr>
+</tbody>
+</table>
+
+<h3>3.2 Quanto spesso funziona: probabilità almeno 1/2</h3>
+<p>Per N = 15 funzionano 6 valori coprimi di a su 8 (cioè 3/4: falliscono solo a = 1, che ha r = 1 dispari, e a = 14). Per N = 21 ne funzionano 6 su 12, cioè esattamente 1/2. La garanzia generale è questa.</p>
+<div class="box thm">
+<p><span class="lab">Teorema 2</span> Sia N = p·q con p, q primi dispari distinti e a uniforme tra i residui coprimi con N. Allora con probabilità almeno 1/2 il periodo r è pari e <m>a^{r/2}\not\equiv -1</m>. Più in generale, per N dispari con m fattori primi distinti la probabilità è almeno <m>1-2^{1-m}</m>.</p>
+</div>
+<div class="box proof">
+<p><span class="lab">Dimostrazione (caso N = pq)</span> Per il teorema cinese del resto, a corrisponde alla coppia (a mod p, a mod q), con componenti indipendenti e uniformi. Siano r<sub>p</sub> e r<sub>q</sub> gli ordini di a modulo p e q; allora <m>r=\operatorname{lcm}(r_p,r_q)</m>. Sia s la massima potenza di 2 che divide r<sub>p</sub> (scriviamo s = v<sub>2</sub>(r<sub>p</sub>)) e t = v<sub>2</sub>(r<sub>q</sub>).</p>
+<p>Se s = t = 0, r è dispari: fallimento. Se s = t ≥ 1, r/r<sub>p</sub> è dispari e a<sup>r<sub>p</sub>/2</sup> ≡ −1 modulo p (è una radice non banale di 1 modulo un primo, quindi vale −1). Allora <m>x=(a^{r_p/2})^{r/r_p}\equiv(-1)^{\text{dispari}}=-1 \pmod p</m>, e lo stesso modulo q: x ≡ −1 modulo N, fallimento.</p>
+<p>Se s ≠ t, per esempio s &gt; t, come sopra x ≡ −1 modulo p; ma r/2 è multiplo di r<sub>q</sub> (perché v<sub>2</sub>(r/2) = s − 1 ≥ t), quindi x ≡ 1 modulo q. Allora x ≢ ±1 modulo N: successo, con MCD(x − 1, N) = q e MCD(x + 1, N) = p.</p>
+<p>Il fallimento avviene dunque esattamente quando s = t. In un gruppo ciclico di ordine 2<sup>u</sup>·m (m dispari) un elemento casuale g<sup>k</sup> ha v<sub>2</sub>(ordine) = u − min(v<sub>2</sub>(k), u), con P(v<sub>2</sub>(k) = i) = 2<sup>−(i+1)</sup>: nessun valore di v<sub>2</sub> ha probabilità superiore a 1/2. Perciò <m>P(s=t)=\sum_j P(s=j)P(t=j)\le \max_j P(t=j)\le \tfrac12</m>. ∎</p>
+</div>
+<p>La verifica sul caso N = 21 = 3 × 7 mostra il meccanismo:</p>
+<table>
+<thead><tr><th>a</th><th>(a mod 3, r<sub>3</sub>, v<sub>2</sub>)</th><th>(a mod 7, r<sub>7</sub>, v<sub>2</sub>)</th><th>s contro t</th><th>r e x = a<sup>r/2</sup></th><th>Esito</th></tr></thead>
+<tbody>
+<tr><td>2</td><td>(2, 2, 1)</td><td>(2, 3, 0)</td><td>diversi</td><td>r = 6, x = 8</td><td>MCD(7,21) = 7, MCD(9,21) = 3: successo</td></tr>
+<tr><td>8</td><td>(2, 2, 1)</td><td>(1, 1, 0)</td><td>diversi</td><td>r = 2, x = 8</td><td>successo (stessi fattori)</td></tr>
+<tr><td>5</td><td>(2, 2, 1)</td><td>(5, 6, 1)</td><td>uguali (1)</td><td>r = 6, x = 20 ≡ −1</td><td>fallimento</td></tr>
+<tr><td>4</td><td>(1, 1, 0)</td><td>(4, 3, 0)</td><td>uguali (0)</td><td>r = 3 dispari</td><td>fallimento</td></tr>
+</tbody>
+</table>
+<p>In media bastano quindi due scelte di a (cioè due chiamate al sottoprogramma quantistico) per avere un fattore. Tutto il resto dell'algoritmo, a parte il passo 3, costa pochissimo: MCD, una potenza modulare, un test. Rimane da capire come si trova r.</p>

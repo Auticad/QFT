@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>QFT sulle sfere di Bloch · simulatore 3D</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Ccircle cx=%2716%27 cy=%2716%27 r=%2713%27 fill=%27white%27 stroke=%27%23e6a817%27 stroke-width=%273%27/%3E%3Cpath d=%27M16 16 L22 9%27 stroke=%27%234a5de8%27 stroke-width=%273%27 stroke-linecap=%27round%27/%3E%3C/svg%3E">
+  <meta name="description" content="Simulatore 3D interattivo della Trasformata di Fourier Quantistica: sfere di Bloch, circuito e probabilità di misura, da 2 a 5 qubit.">
+</head>
+<body>
+  <header class="intestazione">
+    <h1>Trasformata di Fourier Quantistica sulle sfere di Bloch</h1>
+    <p class="sotto">Ogni sfera è un qubit. Il circuito applica porte H e rotazioni di fase controllate CR<sub>k</sub>; la freccia mostra come cambia lo stato del qubit passo dopo passo.</p>
+  </header>
+
+  <main>
+    <section class="scheda sim" aria-label="Simulazione 3D">
+      <div class="barra">
+        <div id="legenda" class="legenda" aria-label="Legenda dei qubit"></div>
+        <div id="badge" class="badge" role="status" aria-live="polite"></div>
+      </div>
+
+      <div id="vista" class="vista">
+        <button id="reset-vista" class="piccolo" type="button">Ripristina vista</button>
+        <div id="avviso-webgl" class="avviso" hidden>WebGL non è disponibile in questo browser: la simulazione 3D non può essere mostrata.</div>
+      </div>
+
+      <div class="statistiche" aria-live="polite">
+        <div><span class="et">Passo del circuito</span><strong id="st-passo">0 / 0</strong></div>
+        <div><span class="et">Fase azimutale</span><strong id="st-fase">—</strong></div>
+        <div><span class="et">Angolo polare</span><strong id="st-polare">—</strong></div>
+        <div><span class="et">Purezza |r|</span><strong id="st-purezza">—</strong></div>
+      </div>
+
+      <div class="riga-slider">
+        <label for="slider">Passo QFT</label>
+        <input id="slider" type="range" min="0" max="7" step="0.01" value="0">
+        <output id="slider-out" for="slider">0 / 7</output>
+      </div>
+
+      <div class="controlli">
+        <div class="gruppo-btn" role="group" aria-label="Riproduzione">
+          <button id="b-inizio" type="button">Inizio</button>
+          <button id="b-indietro" type="button">Passo −</button>
+          <button id="b-play" type="button" class="primario">Riproduci</button>
+          <button id="b-avanti" type="button">Passo +</button>
+          <button id="b-fine" type="button">Fine</button>
+        </div>
+        <label class="campo">Velocità
+          <select id="velocita">
+            <option value="0.4">0,5×</option>
+            <option value="0.8" selected>1×</option>
+            <option value="1.6">2×</option>
+          </select>
+        </label>
+      </div>
+
+      <div class="impostazioni">
+        <div class="campo">
+          <span class="et" id="et-n">Numero di qubit</span>
+          <div id="seg-n" class="segmenti" role="group" aria-labelledby="et-n"></div>
+        </div>
+        <label class="campo">Stato iniziale
+          <select id="stato"></select>
+        </label>
+        <div id="param-shor" class="campo param" hidden>
+          <label><span>r</span> <input id="in-r" type="number" min="2" max="16" step="1" value="4"></label>
+          <label><span>x<sub>0</sub> (offset)</span> <input id="in-x0" type="number" min="0" max="3" step="1" value="0"></label>
+        </div>
+        <div class="campo">
+          <span class="et" id="et-q">Qubit ispezionato</span>
+          <div id="seg-q" class="segmenti" role="group" aria-labelledby="et-q"></div>
+        </div>
+      </div>
+      <p id="nota-stato" class="nota-stato"></p>
+    </section>
+
+    <section class="scheda">
+      <h2>Circuito</h2>
+      <p class="nota">Clicca una porta per saltare al passo corrispondente. Le porte non ancora applicate sono attenuate.</p>
+      <div id="circuito" class="circuito"></div>
+    </section>
+
+    <section class="scheda">
+      <h2>Probabilità di misura</h2>
+      <p class="nota">Probabilità di ottenere ciascun valore <em>k</em> misurando tutti i qubit. Il colore indica la fase dell'ampiezza.</p>
+      <canvas id="istogramma" height="190"></canvas>
+      <p id="lettura" class="lettura" aria-live="polite">Passa il mouse su una barra.</p>
+      <p id="nota-picchi" class="nota"></p>
+    </section>
+
+    <section class="scheda guida">
+      <h2>Come leggere la simulazione</h2>
+      <ul>
+        <li><strong>Polo nord / sud:</strong> |0⟩ e |1⟩. <strong>Equatore:</strong> sovrapposizioni con uguali probabilità; la fase azimutale è la fase relativa tra |0⟩ e |1⟩.</li>
+        <li><strong>Stato di base in ingresso:</strong> dopo la QFT ogni qubit sta sull'equatore, con fase 2π·j/2<sup>l</sup> per il qubit l-esimo (contando da q<sub>0</sub> = 1).</li>
+        <li><strong>Vettore più corto di 1:</strong> il qubit è entangled con gli altri; la freccia mostra lo stato ridotto e il filo sottile indica la direzione sulla superficie.</li>
+        <li><strong>Trascina</strong> per ruotare la vista, <strong>rotella</strong> per ingrandire, <strong>clicca</strong> su una sfera per ispezionarla.</li>
+      </ul>
+      <p class="nota">Documentazione: <a href="./guide/guida_qft.html">guida alla QFT</a> · <a href="./guide/guida_algoritmo_di_shor.html">guida all'algoritmo di Shor</a></p>
+    </section>
+  </main>
+
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>

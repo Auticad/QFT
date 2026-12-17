@@ -100,3 +100,7 @@ La configurazione di Vite usa `base: './'`, quindi funziona da qualunque sottoca
 - Coppersmith, *An approximate Fourier transform useful in quantum factoring*, IBM RC 19642 (1994), arXiv:quant-ph/0201067.
 - Barenco, Ekert, Suominen, Törmä, *Approximate quantum Fourier transform and decoherence*, Phys. Rev. A 54, 139 (1996), arXiv:quant-ph/9601018.
 - Shor, *Polynomial-time algorithms for prime factorization and discrete logarithms on a quantum computer*, SIAM J. Comput. 26, 1484 (1997), arXiv:quant-ph/9508027.
+
+## Licenza
+
+Distribuito con licenza MIT: vedi il file [LICENSE](LICENSE).

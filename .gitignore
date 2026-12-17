@@ -5,3 +5,4 @@ dist/
 Thumbs.db
 .vite/
 __pycache__/
+_to_delete/

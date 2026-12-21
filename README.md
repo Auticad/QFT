@@ -7,6 +7,8 @@ e l'istogramma delle probabilità di misura colorato per fase.
 
 **Provalo online:** <https://auticad.github.io/QFT/>
 
+![QFT su 3 qubit: la freccia di ogni sfera di Bloch ruota passo dopo passo, il circuito si illumina e l'istogramma si colora per fase](docs/demo.gif)
+
 Il progetto accompagna due guide HTML nella cartella `public/guide/`:
 
 - `guida_qft.html`: la QFT dalla definizione al circuito, con calcoli svolti, tabelle generate dal codice ed esercizi;

@@ -5,6 +5,8 @@ Ogni sfera di Bloch è un qubit; il circuito (porte H e rotazioni di fase contro
 viene eseguito passo dopo passo, con la freccia di stato, la traiettoria, il circuito evidenziato
 e l'istogramma delle probabilità di misura colorato per fase.
 
+**Provalo online:** <https://auticad.github.io/QFT/>
+
 Il progetto accompagna due guide HTML nella cartella `public/guide/`:
 
 - `guida_qft.html`: la QFT dalla definizione al circuito, con calcoli svolti, tabelle generate dal codice ed esercizi;
@@ -85,7 +87,7 @@ se un valore non coincide con quello atteso.
 ## Pubblicazione su GitHub Pages
 
 Il workflow `.github/workflows/pages.yml` esegue test e build a ogni push su `main` e pubblica `dist/`.
-Dopo aver creato il repository su GitHub: Settings → Pages → Source: **GitHub Actions**.
+Il sito è attivo su <https://auticad.github.io/QFT/>. Per ripetere la pubblicazione in un repository nuovo: Settings → Pages → Source: **GitHub Actions**.
 La configurazione di Vite usa `base: './'`, quindi funziona da qualunque sottocartella.
 
 ## Limiti
